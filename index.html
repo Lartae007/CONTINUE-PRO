@@ -50,7 +50,6 @@
       const faviconEl = document.getElementById('dynamic-favicon');
       if (faviconEl) faviconEl.href = svgDataUrl;
 
-      // แปลง SVG เป็น PNG 512x512 เพื่อให้ Safari บน iPadOS / iOS แสดงไอคอนหน้าจอโฮมได้สมบูรณ์
       const img = new Image();
       img.onload = function() {
         const canvas = document.createElement('canvas');
@@ -73,18 +72,8 @@
           background_color: "#090D16",
           theme_color: "#090D16",
           icons: [
-            {
-              src: pngDataUrl,
-              sizes: "512x512",
-              type: "image/png",
-              purpose: "any maskable"
-            },
-            {
-              src: svgDataUrl,
-              sizes: "any",
-              type: "image/svg+xml",
-              purpose: "any"
-            }
+            { src: pngDataUrl, sizes: "512x512", type: "image/png", purpose: "any maskable" },
+            { src: svgDataUrl, sizes: "any", type: "image/svg+xml", purpose: "any" }
           ]
         };
 
@@ -142,8 +131,12 @@
       scrollbar-width: none;
     }
 
+    /* iPad Safe Area Padding Top & Bottom */
+    .pt-safe {
+      padding-top: max(env(safe-area-inset-top, 24px), 20px);
+    }
     .pb-safe {
-      padding-bottom: env(safe-area-inset-bottom, 8px);
+      padding-bottom: max(env(safe-area-inset-bottom, 10px), 10px);
     }
 
     /* A4 Sheet Styling */
@@ -167,12 +160,7 @@
       touch-action: none;
     }
 
-    .script-page-canvas {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 20;
+    .comp-draw-canvas, .lightbox-draw-canvas, .script-page-canvas {
       touch-action: none;
     }
 
@@ -192,22 +180,45 @@
   <main class="flex-1 relative overflow-hidden w-full h-full">
 
     <!-- ========================================================= -->
-    <!-- TAB 1: SHOT COMPARISON (เปรียบเทียบ SHOT)                 -->
+    <!-- TAB 1: SHOT COMPARISON (เปรียบเทียบ SHOT + วาดวง + บันทึก) -->
     <!-- ========================================================= -->
     <section id="tab-compare" class="w-full h-full flex flex-col bg-[#090D16]">
-      <!-- Top Bar -->
-      <header class="shrink-0 bg-[#111827] border-b border-slate-800 px-3 py-2 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+      <!-- Top Bar with iPad Safe Area -->
+      <header class="shrink-0 bg-[#111827] border-b border-slate-800 px-3 pb-2.5 pt-safe flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
         <div class="flex items-center gap-2 shrink-0">
-          <div class="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
-            <i data-lucide="columns-2" class="w-4 h-4"></i>
+          <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
+            <i data-lucide="columns-2" class="w-5 h-5"></i>
           </div>
           <div>
             <h1 class="text-sm font-bold text-white leading-tight">เปรียบเทียบ Shot</h1>
-            <p class="text-[11px] text-slate-400 leading-tight">รองรับทั้งภาพนิ่งและวิดีโอ</p>
+            <p class="text-[11px] text-slate-400 leading-tight">วาดวงมาร์คจุด & บันทึกส่งไป Tab 2</p>
           </div>
         </div>
 
         <div class="flex items-center gap-2 shrink-0">
+          <!-- Toggle Draw / Circle Mode on Tab 1 -->
+          <button id="btn-comp-draw-toggle" onclick="toggleCompareDrawMode()" class="h-10 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition">
+            <i data-lucide="pen-tool" class="w-4 h-4 text-rose-400"></i>
+            <span>วาด/วงมาร์คจุด</span>
+          </button>
+
+          <!-- Drawing Tools for Tab 1 -->
+          <div id="comp-draw-tools" class="hidden items-center gap-1.5 bg-slate-900 border border-slate-700 px-2.5 h-10 rounded-xl">
+            <button onclick="setCompPenColor('#EF4444', this)" class="comp-color-btn w-6 h-6 rounded-full bg-red-500 ring-2 ring-white" title="สีแดง"></button>
+            <button onclick="setCompPenColor('#FBBF24', this)" class="comp-color-btn w-6 h-6 rounded-full bg-amber-400" title="สีเหลือง"></button>
+            <button onclick="setCompPenColor('#38BDF8', this)" class="comp-color-btn w-6 h-6 rounded-full bg-sky-400" title="สีฟ้า"></button>
+            <div class="w-px h-5 bg-slate-700 mx-0.5"></div>
+            <button id="btn-comp-eraser" onclick="toggleCompEraser()" class="h-8 px-2 rounded-lg bg-slate-800 text-slate-300 text-xs flex items-center gap-1" title="ยางลบ">
+              <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="btn-comp-undo" onclick="undoCompareDraw()" disabled class="h-8 w-8 rounded-lg bg-slate-800 text-slate-300 disabled:opacity-30 flex items-center justify-center" title="ย้อนกลับ 1 ครั้ง">
+              <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+            </button>
+            <button onclick="clearCompareDrawings()" class="h-8 px-2 rounded-lg bg-rose-500/20 text-rose-400 text-xs font-semibold">
+              ล้างเส้น
+            </button>
+          </div>
+
           <!-- Overlay Toggle -->
           <button id="btn-toggle-overlay" onclick="toggleOverlayMode()" class="h-10 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition">
             <i data-lucide="layers" class="w-4 h-4 text-amber-400"></i>
@@ -217,7 +228,7 @@
           <!-- Overlay Slider -->
           <div id="overlay-slider-box" class="hidden items-center gap-2 bg-slate-800/90 border border-amber-500/40 px-3 h-10 rounded-xl">
             <span class="text-[11px] text-amber-300 font-medium">ความทึบ:</span>
-            <input type="range" id="overlay-opacity" min="0" max="100" value="50" oninput="updateOverlayOpacity(this.value)" class="w-24 accent-amber-500 cursor-pointer">
+            <input type="range" id="overlay-opacity" min="0" max="100" value="50" oninput="updateOverlayOpacity(this.value)" class="w-20 sm:w-24 accent-amber-500 cursor-pointer">
             <span id="overlay-opacity-val" class="text-[11px] text-white font-mono w-8">50%</span>
           </div>
 
@@ -238,24 +249,26 @@
           <div class="bg-[#111827] border border-slate-800 rounded-2xl flex flex-col overflow-hidden h-full">
             <!-- Slot Header -->
             <div class="shrink-0 px-3 py-2 bg-slate-900/80 border-b border-slate-800 flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2 min-w-0">
+              <div class="flex items-center gap-2 min-w-0 flex-1">
                 <span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-400 text-[11px] font-bold shrink-0">1. ฉากก่อนหน้า</span>
                 <input id="comp-label-prev" type="text" placeholder="ระบุ Scene / Shot..." class="bg-transparent text-xs text-white font-medium focus:outline-none truncate w-full">
               </div>
-              <button onclick="clearCompareSlot('prev')" class="text-slate-400 hover:text-rose-400 p-1 rounded-lg transition shrink-0" title="ล้างสื่อ">
+              <button onclick="clearCompareSlot('prev')" class="text-slate-400 hover:text-rose-400 p-1.5 rounded-lg transition shrink-0" title="ล้างสื่อ">
                 <i data-lucide="trash-2" class="w-4 h-4"></i>
               </button>
             </div>
 
-            <!-- Media Preview Area -->
-            <div class="flex-1 relative bg-black/70 flex items-center justify-center overflow-hidden min-h-0">
+            <!-- Media Preview + Annotation Canvas -->
+            <div id="stage-prev" class="flex-1 relative bg-black/75 flex items-center justify-center overflow-hidden min-h-0">
               <div id="prev-empty" class="text-center p-4">
                 <i data-lucide="film" class="w-10 h-10 text-slate-600 mx-auto mb-2"></i>
                 <p class="text-xs text-slate-400">ยังไม่มีภาพหรือวิดีโอฉากก่อนหน้า</p>
                 <p class="text-[11px] text-slate-500 mt-0.5">เลือกถ่ายใหม่ อัปโหลด หรือดึงจาก Tab 2</p>
               </div>
-              <img id="prev-img" class="hidden max-w-full max-h-full object-contain" alt="Previous Shot">
+              <img id="prev-img" class="hidden max-w-full max-h-full object-contain select-none" alt="Previous Shot">
               <video id="prev-video" class="hidden max-w-full max-h-full object-contain" controls loop playsinline></video>
+              <!-- Drawing Canvas Overlay -->
+              <canvas id="canvas-comp-prev" class="comp-draw-canvas pointer-events-none absolute inset-0 w-full h-full z-20"></canvas>
             </div>
 
             <!-- 4 Separate Import Buttons -->
@@ -279,28 +292,38 @@
             </div>
           </div>
 
-          <!-- SLOT 2: CURRENT SHOT -->
+          <!-- SLOT 2: CURRENT SHOT (With Save to Tab 2 Button) -->
           <div class="bg-[#111827] border border-slate-800 rounded-2xl flex flex-col overflow-hidden h-full">
             <!-- Slot Header -->
             <div class="shrink-0 px-3 py-2 bg-slate-900/80 border-b border-slate-800 flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2 min-w-0">
+              <div class="flex items-center gap-2 min-w-0 flex-1">
                 <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[11px] font-bold shrink-0">2. ฉากปัจจุบัน</span>
                 <input id="comp-label-curr" type="text" placeholder="ระบุ Scene / Shot..." class="bg-transparent text-xs text-white font-medium focus:outline-none truncate w-full">
               </div>
-              <button onclick="clearCompareSlot('curr')" class="text-slate-400 hover:text-rose-400 p-1 rounded-lg transition shrink-0" title="ล้างสื่อ">
-                <i data-lucide="trash-2" class="w-4 h-4"></i>
-              </button>
+
+              <div class="flex items-center gap-1.5 shrink-0">
+                <!-- Prominent Save to Tab 2 Button -->
+                <button id="btn-save-curr-to-tab2" onclick="openSaveCompareToTab2Modal()" class="h-8 px-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs flex items-center gap-1 shadow-md transition active:scale-95">
+                  <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                  <span>บันทึกไป Tab 2</span>
+                </button>
+                <button onclick="clearCompareSlot('curr')" class="text-slate-400 hover:text-rose-400 p-1.5 rounded-lg transition" title="ล้างสื่อ">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
             </div>
 
-            <!-- Media Preview Area -->
-            <div class="flex-1 relative bg-black/70 flex items-center justify-center overflow-hidden min-h-0">
+            <!-- Media Preview + Annotation Canvas -->
+            <div id="stage-curr" class="flex-1 relative bg-black/75 flex items-center justify-center overflow-hidden min-h-0">
               <div id="curr-empty" class="text-center p-4">
                 <i data-lucide="clapperboard" class="w-10 h-10 text-slate-600 mx-auto mb-2"></i>
                 <p class="text-xs text-slate-400">ยังไม่มีภาพหรือวิดีโอฉากปัจจุบัน</p>
-                <p class="text-[11px] text-slate-500 mt-0.5">เลือกถ่ายใหม่ อัปโหลด หรือดึงจาก Tab 2</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">ถ่ายภาพ วาดวงมาร์คจุด แล้วกด "บันทึกไป Tab 2"</p>
               </div>
-              <img id="curr-img" class="hidden max-w-full max-h-full object-contain" alt="Current Shot">
+              <img id="curr-img" class="hidden max-w-full max-h-full object-contain select-none" alt="Current Shot">
               <video id="curr-video" class="hidden max-w-full max-h-full object-contain" controls loop playsinline></video>
+              <!-- Drawing Canvas Overlay -->
+              <canvas id="canvas-comp-curr" class="comp-draw-canvas pointer-events-none absolute inset-0 w-full h-full z-20"></canvas>
             </div>
 
             <!-- 4 Separate Import Buttons -->
@@ -350,8 +373,8 @@
     <!-- TAB 2: A4 CONTINUITY SHEET & PDF EXPORT (บันทึก A4 / PDF) -->
     <!-- ========================================================= -->
     <section id="tab-sheet" class="hidden w-full h-full flex-col bg-[#090D16]">
-      <!-- Top Toolbar -->
-      <header class="shrink-0 bg-[#111827] border-b border-slate-800 px-3 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
+      <!-- Top Toolbar with iPad Safe Area -->
+      <header class="shrink-0 bg-[#111827] border-b border-slate-800 px-3 pb-2.5 pt-safe flex items-center gap-2 overflow-x-auto no-scrollbar">
         <!-- Mode Switcher (Starts in Type/Tap Mode) -->
         <div class="flex items-center bg-slate-900 p-1 rounded-xl border border-slate-800 shrink-0">
           <button id="btn-mode-type" onclick="setA4Mode('type')" class="h-9 px-3 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition">
@@ -444,7 +467,7 @@
               <i data-lucide="layout-grid" class="w-7 h-7"></i>
             </div>
             <h3 class="text-base font-bold text-slate-800">ยังไม่มีช่องบันทึก Shot ในหน้านี้</h3>
-            <p class="text-xs text-slate-500 mt-1 max-w-sm">กดปุ่ม <strong>"+ เพิ่มช่อง Shot"</strong> ด้านบนเพื่อสร้างช่องบันทึก Scene / Shot แนบรูปภาพหรือวิดีโอ หรือสลับเป็นโหมดเขียน Apple Pencil เพื่อเขียนทับทั้งหน้าได้ทันที</p>
+            <p class="text-xs text-slate-500 mt-1 max-w-sm">กดปุ่ม <strong>"+ เพิ่มช่อง Shot"</strong> ด้านบน หรือกด <strong>"บันทึกไป Tab 2"</strong> จากหน้าเปรียบเทียบ Shot เพื่อสร้างช่องบันทึกพร้อมภาพทันที</p>
             <button onclick="addShotCard()" class="mt-4 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center gap-2 hover:bg-slate-800">
               <i data-lucide="plus" class="w-4 h-4 text-amber-400"></i>
               <span>เพิ่มช่อง Shot แรก</span>
@@ -476,9 +499,9 @@
     <!-- ========================================================= -->
     <section id="tab-script" class="hidden w-full h-full flex-col bg-[#090D16]">
 
-      <!-- VIEW A: FILE LIST VIEW (เริ่มต้นไม่บังคับมีไฟล์ กดเลือกไฟล์ก่อนค่อยเข้าหน้าอ่าน) -->
+      <!-- VIEW A: FILE LIST VIEW -->
       <div id="script-list-view" class="w-full h-full flex flex-col">
-        <header class="shrink-0 bg-[#111827] border-b border-slate-800 px-4 py-3 flex items-center justify-between gap-3">
+        <header class="shrink-0 bg-[#111827] border-b border-slate-800 px-4 pb-3 pt-safe flex items-center justify-between gap-3">
           <div class="flex items-center gap-2.5">
             <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
               <i data-lucide="book-open-text" class="w-5 h-5"></i>
@@ -497,7 +520,6 @@
 
         <!-- Script Files Container -->
         <div class="flex-1 overflow-y-auto p-4">
-          <!-- Empty State (0 files initially) -->
           <div id="script-empty-state" class="h-full flex flex-col items-center justify-center text-center p-6 border-2 border-dashed border-slate-800 rounded-2xl">
             <div class="w-16 h-16 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-500 mb-3">
               <i data-lucide="folder-plus" class="w-8 h-8 text-amber-400"></i>
@@ -510,17 +532,13 @@
             </button>
           </div>
 
-          <!-- Grid of Uploaded Script Files -->
-          <div id="script-files-grid" class="hidden grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            <!-- File cards injected dynamically -->
-          </div>
+          <div id="script-files-grid" class="hidden grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
         </div>
       </div>
 
       <!-- VIEW B: SCRIPT READER & APPLE PENCIL ANNOTATION VIEW -->
       <div id="script-reader-view" class="hidden w-full h-full flex-col bg-[#0B1120]">
-        <!-- Reader Toolbar -->
-        <header class="shrink-0 bg-[#111827] border-b border-slate-800 px-3 py-2 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+        <header class="shrink-0 bg-[#111827] border-b border-slate-800 px-3 pb-2.5 pt-safe flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
           <div class="flex items-center gap-2 shrink-0">
             <button onclick="closeScriptReader()" class="h-10 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs font-bold flex items-center gap-1.5">
               <i data-lucide="arrow-left" class="w-4 h-4 text-amber-400"></i>
@@ -532,7 +550,6 @@
             </div>
           </div>
 
-          <!-- Annotation Tools -->
           <div class="flex items-center gap-1.5 shrink-0">
             <button id="btn-script-draw-toggle" onclick="toggleScriptDrawMode()" class="h-10 px-3 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5">
               <i data-lucide="pen-tool" class="w-4 h-4 text-amber-400"></i>
@@ -560,13 +577,9 @@
           </div>
         </header>
 
-        <!-- Script Content Render Area -->
-        <div id="script-pages-container" class="flex-1 overflow-y-auto p-4 sm:p-6 flex flex-col items-center gap-6">
-          <!-- Rendered PDF pages, Images, Text, or Video with overlay canvases injected here -->
-        </div>
+        <div id="script-pages-container" class="flex-1 overflow-y-auto p-4 sm:p-6 flex flex-col items-center gap-6"></div>
       </div>
 
-      <!-- Hidden Multi-file Script Input -->
       <input type="file" id="inp-script-upload" accept=".pdf,image/*,.txt,video/*" multiple class="hidden" onchange="handleScriptFilesUpload(event)">
     </section>
 
@@ -600,8 +613,161 @@
   <!-- MODALS                                                    -->
   <!-- ========================================================= -->
 
-  <!-- 1. QUICK SCENE & SHOT PICKER MODAL -->
-  <div id="modal-picker" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm items-center justify-center p-4">
+  <!-- 1. SAVE CURRENT SHOT FROM TAB 1 TO TAB 2 MODAL -->
+  <div id="modal-save-to-tab2" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm items-center justify-center p-4">
+    <div class="bg-[#111827] border border-slate-700 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl flex flex-col">
+      <div class="px-4 py-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="save" class="w-4 h-4 text-emerald-400"></i>
+          <h3 class="text-sm font-bold text-white">บันทึกฉากปัจจุบันไปยัง Tab 2</h3>
+        </div>
+        <button onclick="closeModal('modal-save-to-tab2')" class="text-slate-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-4 space-y-4">
+        <p class="text-xs text-slate-400">ระบบจะรวมภาพถ่ายและรอยปากกาที่วาดวงมาร์คจุดไว้ ส่งเข้าไปสร้างเป็นช่องบันทึกใหม่ในหน้า A4 (Tab 2) ทันที</p>
+
+        <!-- Scene & Shot Quick Picker Triggers -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">เลือก SCENE</label>
+            <button onclick="openSaveModalPicker('scene')" class="w-full h-11 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm flex items-center justify-between">
+              <span id="save-modal-scene-val">Scene 1</span>
+              <i data-lucide="chevron-down" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">เลือก SHOT</label>
+            <button onclick="openSaveModalPicker('shot')" class="w-full h-11 px-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm flex items-center justify-between">
+              <span id="save-modal-shot-val">Shot 1</span>
+              <i data-lucide="chevron-down" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 mb-1">ขนาดภาพ / เลนส์ (เช่น MS, 50mm)</label>
+          <input id="save-modal-lens" type="text" placeholder="ระบุขนาดภาพหรือระยะเลนส์..." class="w-full h-10 px-3 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs focus:outline-none focus:border-amber-500">
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 mb-1">หมายเหตุ Continuity (เสื้อผ้า, พร็อพ, แอคชั่น)</label>
+          <textarea id="save-modal-notes" rows="3" placeholder="บันทึกจุดสำคัญที่ต้องการให้ต่อเนื่อง..." class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs focus:outline-none focus:border-amber-500 resize-none"></textarea>
+        </div>
+
+        <div class="flex items-center gap-2 pt-2">
+          <button onclick="closeModal('modal-save-to-tab2')" class="flex-1 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">
+            ยกเลิก
+          </button>
+          <button onclick="confirmSaveCompareToTab2()" class="flex-1 h-11 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-lg">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            <span>ยืนยันบันทึกไป Tab 2</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. FULLSCREEN LIGHTBOX IMAGE EDITOR MODAL FOR TAB 2 (ภาพใหญ่ฝั่งซ้าย + วาดเขียน + แก้ไขข้อมูลฝั่งขวา) -->
+  <div id="modal-shot-lightbox" class="hidden fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex-col">
+    <!-- Top Bar with iPad Safe Area -->
+    <div class="shrink-0 bg-[#111827] border-b border-slate-800 px-4 pb-2.5 pt-safe flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-400 text-xs font-bold">ขยายภาพ & แก้ไขข้อมูล Shot</span>
+      </div>
+
+      <!-- Drawing Toolbar inside Lightbox -->
+      <div class="flex items-center gap-1.5 bg-slate-900 px-3 py-1 rounded-xl border border-slate-700 shrink-0">
+        <span class="text-[11px] text-slate-400 mr-1 hidden sm:inline">วาดเขียนบนภาพ:</span>
+        <button onclick="setLightboxPenColor('#EF4444', this)" class="lb-color-btn w-7 h-7 rounded-full bg-red-500 ring-2 ring-white" title="สีแดง"></button>
+        <button onclick="setLightboxPenColor('#FBBF24', this)" class="lb-color-btn w-7 h-7 rounded-full bg-amber-400" title="สีเหลือง"></button>
+        <button onclick="setLightboxPenColor('#38BDF8', this)" class="lb-color-btn w-7 h-7 rounded-full bg-sky-400" title="สีฟ้า"></button>
+        <button onclick="setLightboxPenColor('#10B981', this)" class="lb-color-btn w-7 h-7 rounded-full bg-emerald-500" title="สีเขียว"></button>
+        <div class="w-px h-5 bg-slate-700 mx-1"></div>
+        <button id="btn-lb-eraser" onclick="toggleLightboxEraser()" class="h-8 px-2.5 rounded-lg bg-slate-800 text-slate-300 text-xs flex items-center gap-1">
+          <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
+          <span>ยางลบ</span>
+        </button>
+        <button id="btn-lb-undo" onclick="undoLightboxCanvas()" disabled class="h-8 px-2.5 rounded-lg bg-slate-800 text-slate-300 disabled:opacity-30 text-xs flex items-center gap-1" title="ย้อนกลับ 1 ครั้ง">
+          <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+          <span>ย้อนกลับ</span>
+        </button>
+        <button onclick="resetLightboxCanvas()" class="h-8 px-2.5 rounded-lg bg-rose-500/20 text-rose-400 text-xs font-bold flex items-center gap-1" title="รีเซ็ตหมึกที่วาดใหม่">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span>รีเซ็ต</span>
+        </button>
+      </div>
+
+      <button onclick="closeModal('modal-shot-lightbox')" class="h-9 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold flex items-center gap-1 shrink-0">
+        <i data-lucide="x" class="w-4 h-4"></i>
+        <span>ปิด</span>
+      </button>
+    </div>
+
+    <!-- Split Content: Left = Large Image + Drawing Canvas | Right = Editable Metadata -->
+    <div class="flex-1 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+      <!-- Left: Large Image Canvas Area (8 cols on desktop/iPad landscape) -->
+      <div class="lg:col-span-8 bg-black flex items-center justify-center p-4 overflow-hidden relative min-h-[320px]">
+        <div id="lb-canvas-wrapper" class="relative inline-flex items-center justify-center max-w-full max-h-full shadow-2xl">
+          <img id="lb-base-img" class="max-w-full max-h-[65vh] lg:max-h-[78vh] object-contain block select-none" alt="Enlarged Shot">
+          <canvas id="lb-draw-canvas" class="lightbox-draw-canvas absolute inset-0 w-full h-full z-20 cursor-crosshair"></canvas>
+        </div>
+      </div>
+
+      <!-- Right: Editable Shot Details Panel (4 cols) -->
+      <div class="lg:col-span-4 bg-[#111827] border-t lg:border-t-0 lg:border-l border-slate-800 p-4 sm:p-5 flex flex-col justify-between overflow-y-auto gap-4">
+        <div class="space-y-4">
+          <h3 class="text-sm font-bold text-white border-b border-slate-800 pb-2">รายละเอียดข้อมูลใต้ภาพ</h3>
+
+          <!-- Scene & Shot Pickers -->
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">SCENE</label>
+              <button onclick="openLightboxPicker('scene')" class="w-full h-11 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm flex items-center justify-between">
+                <span id="lb-scene-display">Scene 1</span>
+                <i data-lucide="chevron-down" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">SHOT</label>
+              <button onclick="openLightboxPicker('shot')" class="w-full h-11 px-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm flex items-center justify-between">
+                <span id="lb-shot-display">Shot 1</span>
+                <i data-lucide="chevron-down" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Lens / Shot Size -->
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">ขนาดภาพ / เลนส์ (LENS / SHOT SIZE)</label>
+            <input id="lb-lens-input" type="text" placeholder="เช่น MCU, 35mm, Wide..." class="w-full h-11 px-3 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs font-semibold focus:outline-none focus:border-amber-500">
+          </div>
+
+          <!-- Continuity Notes -->
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">บันทึก CONTINUITY (เสื้อผ้า, พร็อพ, แอคชั่น)</label>
+            <textarea id="lb-notes-input" rows="5" placeholder="พิมพ์แก้ไขรายละเอียดความต่อเนื่อง..." class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs leading-relaxed focus:outline-none focus:border-amber-500 resize-none"></textarea>
+          </div>
+        </div>
+
+        <!-- Save Changes Button -->
+        <div class="pt-3 border-t border-slate-800 flex items-center gap-2 shrink-0">
+          <button onclick="closeModal('modal-shot-lightbox')" class="flex-1 h-12 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">
+            ยกเลิก
+          </button>
+          <button onclick="saveLightboxChanges()" class="flex-[2] h-12 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-lg">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>บันทึกภาพและข้อมูล</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. QUICK SCENE & SHOT PICKER MODAL (SHARED BY TAB 1 SAVE, TAB 2 CARDS, AND LIGHTBOX) -->
+  <div id="modal-picker" class="hidden fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm items-center justify-center p-4">
     <div class="bg-[#111827] border border-slate-700 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl flex flex-col max-h-[85vh]">
       <div class="px-4 py-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
         <h3 id="picker-modal-title" class="text-sm font-bold text-white">เลือกหมายเลข Scene / Shot</h3>
@@ -610,7 +776,6 @@
         </button>
       </div>
 
-      <!-- Toggle 1-50 vs A-Z (Only shown for Shot) -->
       <div id="picker-shot-mode-bar" class="hidden px-4 pt-3 flex items-center gap-2">
         <button id="btn-picker-num" onclick="renderPickerGrid('num')" class="flex-1 h-9 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs">
           แบบตัวเลข (1 - 50)
@@ -620,14 +785,11 @@
         </button>
       </div>
 
-      <!-- Grid Items -->
-      <div id="picker-grid" class="p-4 grid grid-cols-5 sm:grid-cols-6 gap-2 overflow-y-auto">
-        <!-- Buttons 1-50 or A-Z injected here -->
-      </div>
+      <div id="picker-grid" class="p-4 grid grid-cols-5 sm:grid-cols-6 gap-2 overflow-y-auto"></div>
     </div>
   </div>
 
-  <!-- 2. QUICK SCENE SEARCH MODAL (ค้นหาฉากแบบพิมพ์ + แสดงทั้งหมด) -->
+  <!-- 4. QUICK SCENE SEARCH MODAL -->
   <div id="modal-search" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm items-center justify-center p-4">
     <div class="bg-[#111827] border border-slate-700 rounded-2xl w-full max-w-xl overflow-hidden shadow-2xl flex flex-col max-h-[85vh]">
       <div class="px-4 py-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
@@ -644,13 +806,11 @@
         <input id="inp-scene-search" type="text" oninput="filterSceneSearch(this.value)" placeholder="พิมพ์เลข Scene, Shot, เลนส์ หรือรายละเอียดโน้ต..." class="w-full h-11 px-3.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs focus:outline-none focus:border-amber-500">
       </div>
 
-      <div id="search-results-container" class="p-4 overflow-y-auto space-y-4">
-        <!-- Grouped scenes and filtered cards rendered here -->
-      </div>
+      <div id="search-results-container" class="p-4 overflow-y-auto space-y-4"></div>
     </div>
   </div>
 
-  <!-- 3. PULL MEDIA FROM TAB 2 MODAL -->
+  <!-- 5. PULL MEDIA FROM TAB 2 MODAL -->
   <div id="modal-pull-tab2" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm items-center justify-center p-4">
     <div class="bg-[#111827] border border-slate-700 rounded-2xl w-full max-w-xl overflow-hidden shadow-2xl flex flex-col max-h-[85vh]">
       <div class="px-4 py-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
@@ -659,9 +819,7 @@
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-      <div id="pull-tab2-list" class="p-4 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <!-- Media items from Tab 2 -->
-      </div>
+      <div id="pull-tab2-list" class="p-4 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
     </div>
   </div>
 
@@ -670,7 +828,6 @@
   <!-- JAVASCRIPT LOGIC                                          -->
   <!-- ========================================================= -->
   <script>
-    // Configure PDF.js worker
     if (window.pdfjsLib) {
       pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     }
@@ -682,22 +839,39 @@
         activeSlot: 'prev',
         overlayMode: false,
         overlayOpacity: 0.5,
-        prev: { type: null, url: null, label: '' },
-        curr: { type: null, url: null, label: '' }
-      },
-      sheet: {
-        mode: 'type', // 'type' or 'draw'
+        drawMode: false,
         penColor: '#EF4444',
         isEraser: false,
-        undoDataUrl: null, // Single-step undo
-        redoDataUrl: null, // Single-step redo
+        lastUndoSlot: null,
+        undoDataUrl: null,
+        prev: { type: null, url: null, label: '' },
+        curr: { type: null, url: null, label: '' },
+        saveDraft: { scene: '1', shot: '1' }
+      },
+      sheet: {
+        mode: 'type',
+        penColor: '#EF4444',
+        isEraser: false,
+        undoDataUrl: null,
+        redoDataUrl: null,
         shots: [],
-        activeShotIdForMedia: null,
-        pickerTargetShotId: null,
-        pickerField: 'scene' // 'scene' or 'shot'
+        activeShotIdForMedia: null
+      },
+      lightbox: {
+        shotId: null,
+        scene: '1',
+        shot: '1',
+        penColor: '#EF4444',
+        isEraser: false,
+        undoDataUrl: null
+      },
+      picker: {
+        context: 'card', // 'card' | 'saveModal' | 'lightbox'
+        targetShotId: null,
+        field: 'scene'
       },
       scripts: {
-        files: [], // { id, name, type, fileObj, url, textContent, pageStrokes: { [pageIdx]: Array<Stroke> }, undoStack: null, redoStack: null }
+        files: [],
         activeFileId: null,
         drawMode: false,
         penColor: '#EF4444',
@@ -705,12 +879,18 @@
       }
     };
 
-    // INITIALIZATION
     window.addEventListener('DOMContentLoaded', () => {
       lucide.createIcons();
       setCurrentCalendarDateTime();
+      initCompareDrawCanvases();
       initA4Canvas();
+      initLightboxCanvas();
       renderShotsGrid();
+
+      window.addEventListener('resize', () => {
+        resizeCompareCanvases();
+        if (state.activeTab === 'sheet') resizeA4CanvasPreserveInk();
+      });
     });
 
     // =========================================================
@@ -734,13 +914,12 @@
         }
       });
 
-      if (tabName === 'sheet') {
-        resizeA4CanvasPreserveInk();
-      }
+      if (tabName === 'sheet') resizeA4CanvasPreserveInk();
+      if (tabName === 'compare') resizeCompareCanvases();
     }
 
     // =========================================================
-    // TAB 1: SHOT COMPARISON LOGIC
+    // TAB 1: SHOT COMPARISON + DRAWING + SAVE TO TAB 2
     // =========================================================
     function triggerCompareInput(slot, inputType) {
       state.compare.activeSlot = slot;
@@ -763,12 +942,19 @@
       if (labelText) {
         document.getElementById(`comp-label-${slot}`).value = labelText;
       }
+      // Clear old annotation strokes when new media is loaded into slot
+      const canvas = document.getElementById(`canvas-comp-${slot}`);
+      if (canvas) canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+
       renderCompareUI();
+      setTimeout(resizeCompareCanvases, 50);
     }
 
     function clearCompareSlot(slot) {
       state.compare[slot] = { type: null, url: null, label: '' };
       document.getElementById(`comp-label-${slot}`).value = '';
+      const canvas = document.getElementById(`canvas-comp-${slot}`);
+      if (canvas) canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
       renderCompareUI();
     }
 
@@ -781,6 +967,24 @@
 
       document.getElementById('comp-label-prev').value = state.compare.prev.label;
       document.getElementById('comp-label-curr').value = state.compare.curr.label;
+
+      // Swap canvas drawings as well
+      const cPrev = document.getElementById('canvas-comp-prev');
+      const cCurr = document.getElementById('canvas-comp-curr');
+      const dataPrev = cPrev.toDataURL();
+      const dataCurr = cCurr.toDataURL();
+
+      cPrev.getContext('2d').clearRect(0, 0, cPrev.width, cPrev.height);
+      cCurr.getContext('2d').clearRect(0, 0, cCurr.width, cCurr.height);
+
+      const img1 = new Image();
+      img1.onload = () => cPrev.getContext('2d').drawImage(img1, 0, 0, cPrev.width, cPrev.height);
+      img1.src = dataCurr;
+
+      const img2 = new Image();
+      img2.onload = () => cCurr.getContext('2d').drawImage(img2, 0, 0, cCurr.width, cCurr.height);
+      img2.src = dataPrev;
+
       renderCompareUI();
     }
 
@@ -811,13 +1015,12 @@
         }
       });
 
-      // Update Overlay Elements
+      // Overlay elements
       const baseImg = document.getElementById('ov-base-img');
       const baseVid = document.getElementById('ov-base-video');
       const topImg = document.getElementById('ov-top-img');
       const topVid = document.getElementById('ov-top-video');
 
-      // Base (prev)
       if (state.compare.prev.type === 'video') {
         baseImg.classList.add('hidden');
         baseVid.classList.remove('hidden');
@@ -831,7 +1034,6 @@
         baseVid.classList.add('hidden');
       }
 
-      // Top (curr)
       if (state.compare.curr.type === 'video') {
         topImg.classList.add('hidden');
         topVid.classList.remove('hidden');
@@ -844,6 +1046,254 @@
         topImg.classList.add('hidden');
         topVid.classList.add('hidden');
       }
+    }
+
+    // Tab 1 Drawing / Circling Logic
+    function toggleCompareDrawMode() {
+      state.compare.drawMode = !state.compare.drawMode;
+      const btn = document.getElementById('btn-comp-draw-toggle');
+      const tools = document.getElementById('comp-draw-tools');
+      const canvases = document.querySelectorAll('.comp-draw-canvas');
+
+      if (state.compare.drawMode) {
+        btn.classList.add('bg-amber-500', 'text-slate-950');
+        btn.classList.remove('bg-slate-800', 'text-slate-200');
+        tools.classList.remove('hidden');
+        tools.classList.add('flex');
+        canvases.forEach(c => c.classList.remove('pointer-events-none'));
+        resizeCompareCanvases();
+      } else {
+        btn.classList.remove('bg-amber-500', 'text-slate-950');
+        btn.classList.add('bg-slate-800', 'text-slate-200');
+        tools.classList.add('hidden');
+        tools.classList.remove('flex');
+        canvases.forEach(c => c.classList.add('pointer-events-none'));
+      }
+    }
+
+    function setCompPenColor(color, btn) {
+      state.compare.penColor = color;
+      state.compare.isEraser = false;
+      document.getElementById('btn-comp-eraser').classList.remove('bg-amber-500', 'text-slate-950');
+      document.querySelectorAll('.comp-color-btn').forEach(b => b.classList.remove('ring-2', 'ring-white'));
+      if (btn) btn.classList.add('ring-2', 'ring-white');
+    }
+
+    function toggleCompEraser() {
+      state.compare.isEraser = !state.compare.isEraser;
+      const btn = document.getElementById('btn-comp-eraser');
+      if (state.compare.isEraser) btn.classList.add('bg-amber-500', 'text-slate-950');
+      else btn.classList.remove('bg-amber-500', 'text-slate-950');
+    }
+
+    function resizeCompareCanvases() {
+      ['prev', 'curr'].forEach(slot => {
+        const stage = document.getElementById(`stage-${slot}`);
+        const canvas = document.getElementById(`canvas-comp-${slot}`);
+        if (!stage || !canvas) return;
+        const w = stage.clientWidth;
+        const h = stage.clientHeight;
+        if (w === 0 || h === 0 || (canvas.width === w && canvas.height === h)) return;
+
+        const saved = canvas.width > 0 ? canvas.toDataURL() : null;
+        canvas.width = w;
+        canvas.height = h;
+        if (saved) {
+          const img = new Image();
+          img.onload = () => canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          img.src = saved;
+        }
+      });
+    }
+
+    function initCompareDrawCanvases() {
+      ['prev', 'curr'].forEach(slot => {
+        const canvas = document.getElementById(`canvas-comp-${slot}`);
+        const ctx = canvas.getContext('2d');
+        let drawing = false;
+
+        const getPos = (e) => {
+          const rect = canvas.getBoundingClientRect();
+          return {
+            x: (e.clientX - rect.left) * (canvas.width / rect.width),
+            y: (e.clientY - rect.top) * (canvas.height / rect.height)
+          };
+        };
+
+        canvas.addEventListener('pointerdown', (e) => {
+          if (!state.compare.drawMode) return;
+          state.compare.lastUndoSlot = slot;
+          state.compare.undoDataUrl = canvas.toDataURL();
+          document.getElementById('btn-comp-undo').disabled = false;
+
+          drawing = true;
+          canvas.setPointerCapture(e.pointerId);
+          const pos = getPos(e);
+          ctx.beginPath();
+          ctx.moveTo(pos.x, pos.y);
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+          if (!drawing || !state.compare.drawMode) return;
+          const pos = getPos(e);
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          if (state.compare.isEraser) {
+            ctx.globalCompositeOperation = 'destination-out';
+            ctx.lineWidth = 22;
+          } else {
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.strokeStyle = state.compare.penColor;
+            ctx.lineWidth = 3.5;
+          }
+          ctx.lineTo(pos.x, pos.y);
+          ctx.stroke();
+        });
+
+        const stop = () => {
+          if (!drawing) return;
+          drawing = false;
+          ctx.closePath();
+          ctx.globalCompositeOperation = 'source-over';
+        };
+        canvas.addEventListener('pointerup', stop);
+        canvas.addEventListener('pointercancel', stop);
+      });
+    }
+
+    function undoCompareDraw() {
+      if (!state.compare.lastUndoSlot || !state.compare.undoDataUrl) return;
+      const canvas = document.getElementById(`canvas-comp-${state.compare.lastUndoSlot}`);
+      const ctx = canvas.getContext('2d');
+      const img = new Image();
+      img.onload = () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0);
+      };
+      img.src = state.compare.undoDataUrl;
+      state.compare.undoDataUrl = null;
+      document.getElementById('btn-comp-undo').disabled = true;
+    }
+
+    function clearCompareDrawings() {
+      ['prev', 'curr'].forEach(slot => {
+        const canvas = document.getElementById(`canvas-comp-${slot}`);
+        canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+      });
+      state.compare.undoDataUrl = null;
+      document.getElementById('btn-comp-undo').disabled = true;
+    }
+
+    // Save Current Shot (Slot 2) + Annotations directly into Tab 2
+    function openSaveCompareToTab2Modal() {
+      if (!state.compare.curr.url) {
+        alert('กรุณาถ่ายภาพหรือเลือกรูป/วิดีโอในช่อง "2. ฉากปัจจุบัน" ก่อนบันทึก');
+        return;
+      }
+      const nextScene = state.sheet.shots.length > 0 ? state.sheet.shots[state.sheet.shots.length - 1].scene : '1';
+      state.compare.saveDraft.scene = nextScene;
+      state.compare.saveDraft.shot = String(state.sheet.shots.length + 1);
+
+      document.getElementById('save-modal-scene-val').textContent = `Scene ${state.compare.saveDraft.scene}`;
+      document.getElementById('save-modal-shot-val').textContent = `Shot ${state.compare.saveDraft.shot}`;
+      document.getElementById('save-modal-lens').value = '';
+      document.getElementById('save-modal-notes').value = document.getElementById('comp-label-curr').value || '';
+
+      openModal('modal-save-to-tab2');
+    }
+
+    function openSaveModalPicker(field) {
+      state.picker.context = 'saveModal';
+      state.picker.field = field;
+      const title = document.getElementById('picker-modal-title');
+      const modeBar = document.getElementById('picker-shot-mode-bar');
+
+      if (field === 'scene') {
+        title.textContent = 'เลือกหมายเลข Scene (1 - 50)';
+        modeBar.classList.add('hidden');
+        renderPickerGrid('num');
+      } else {
+        title.textContent = 'เลือกหมายเลข Shot';
+        modeBar.classList.remove('hidden');
+        renderPickerGrid('num');
+      }
+      openModal('modal-picker');
+    }
+
+    function confirmSaveCompareToTab2() {
+      const stage = document.getElementById('stage-curr');
+      const inkCanvas = document.getElementById('canvas-comp-curr');
+      const lensVal = document.getElementById('save-modal-lens').value.trim();
+      const notesVal = document.getElementById('save-modal-notes').value.trim();
+
+      let finalMediaType = state.compare.curr.type;
+      let finalMediaUrl = state.compare.curr.url;
+
+      // Composite the image (or current video frame) + any drawn circles/marks into a crisp DataURL image
+      const outCanvas = document.createElement('canvas');
+      const stageW = stage.clientWidth || 800;
+      const stageH = stage.clientHeight || 600;
+      outCanvas.width = stageW * 2;
+      outCanvas.height = stageH * 2;
+      const ctx = outCanvas.getContext('2d');
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+
+      if (state.compare.curr.type === 'image') {
+        const imgEl = document.getElementById('curr-img');
+        if (imgEl && imgEl.naturalWidth > 0) {
+          const scale = Math.min(outCanvas.width / imgEl.naturalWidth, outCanvas.height / imgEl.naturalHeight);
+          const drawW = imgEl.naturalWidth * scale;
+          const drawH = imgEl.naturalHeight * scale;
+          const offsetX = (outCanvas.width - drawW) / 2;
+          const offsetY = (outCanvas.height - drawH) / 2;
+          ctx.drawImage(imgEl, offsetX, offsetY, drawW, drawH);
+        }
+        if (inkCanvas && inkCanvas.width > 0) {
+          ctx.drawImage(inkCanvas, 0, 0, outCanvas.width, outCanvas.height);
+        }
+        finalMediaType = 'image';
+        finalMediaUrl = outCanvas.toDataURL('image/jpeg', 0.92);
+      } else if (state.compare.curr.type === 'video') {
+        // Check if user drew ink on top of video; if so capture frame + ink as annotated snapshot, else keep video
+        const inkData = inkCanvas.getContext('2d').getImageData(0, 0, inkCanvas.width || 1, inkCanvas.height || 1).data;
+        let hasInk = false;
+        for (let i = 3; i < inkData.length; i += 4) {
+          if (inkData[i] > 0) { hasInk = true; break; }
+        }
+        if (hasInk) {
+          const vidEl = document.getElementById('curr-video');
+          if (vidEl && vidEl.videoWidth > 0) {
+            const scale = Math.min(outCanvas.width / vidEl.videoWidth, outCanvas.height / vidEl.videoHeight);
+            const drawW = vidEl.videoWidth * scale;
+            const drawH = vidEl.videoHeight * scale;
+            const offsetX = (outCanvas.width - drawW) / 2;
+            const offsetY = (outCanvas.height - drawH) / 2;
+            ctx.drawImage(vidEl, offsetX, offsetY, drawW, drawH);
+          }
+          ctx.drawImage(inkCanvas, 0, 0, outCanvas.width, outCanvas.height);
+          finalMediaType = 'image';
+          finalMediaUrl = outCanvas.toDataURL('image/jpeg', 0.92);
+        }
+      }
+
+      const newShot = {
+        id: 'shot_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        scene: state.compare.saveDraft.scene,
+        shot: state.compare.saveDraft.shot,
+        lens: lensVal,
+        notes: notesVal,
+        mediaType: finalMediaType,
+        mediaUrl: finalMediaUrl
+      };
+
+      state.sheet.shots.push(newShot);
+      renderShotsGrid();
+      closeModal('modal-save-to-tab2');
+
+      // Switch to Tab 2 and highlight the newly saved card
+      switchMainTab('sheet');
+      setTimeout(() => jumpToShotCard(newShot.id), 120);
     }
 
     function toggleOverlayMode() {
@@ -916,7 +1366,7 @@
 
 
     // =========================================================
-    // TAB 2: A4 CONTINUITY SHEET, DRAWING (1-STEP UNDO/REDO) & PDF
+    // TAB 2: A4 CONTINUITY SHEET, DRAWING & FULLSCREEN LIGHTBOX
     // =========================================================
     function setCurrentCalendarDateTime() {
       const now = new Date();
@@ -959,17 +1409,14 @@
 
       const getCoords = (e) => {
         const rect = canvas.getBoundingClientRect();
-        const scaleX = canvas.width / rect.width;
-        const scaleY = canvas.height / rect.height;
         return {
-          x: (e.clientX - rect.left) * scaleX,
-          y: (e.clientY - rect.top) * scaleY
+          x: (e.clientX - rect.left) * (canvas.width / rect.width),
+          y: (e.clientY - rect.top) * (canvas.height / rect.height)
         };
       };
 
       canvas.addEventListener('pointerdown', (e) => {
         if (state.sheet.mode !== 'draw') return;
-        // Save single-step undo snapshot before new stroke
         state.sheet.undoDataUrl = canvas.toDataURL();
         state.sheet.redoDataUrl = null;
         updateA4UndoRedoButtons();
@@ -1163,11 +1610,11 @@
           <!-- Card Header: Quick Scene & Shot Pickers -->
           <div class="bg-slate-900 text-white px-2.5 py-1.5 flex items-center justify-between gap-1.5">
             <div class="flex items-center gap-1.5">
-              <button onclick="openPickerModal('${s.id}', 'scene')" class="px-2 py-1 rounded bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center gap-1 hover:bg-amber-400">
+              <button onclick="openCardPickerModal('${s.id}', 'scene')" class="px-2 py-1 rounded bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center gap-1 hover:bg-amber-400">
                 <span>SC: ${s.scene || '?'}</span>
                 <i data-lucide="chevron-down" class="w-3 h-3"></i>
               </button>
-              <button onclick="openPickerModal('${s.id}', 'shot')" class="px-2 py-1 rounded bg-sky-500 text-slate-950 font-extrabold text-xs flex items-center gap-1 hover:bg-sky-400">
+              <button onclick="openCardPickerModal('${s.id}', 'shot')" class="px-2 py-1 rounded bg-sky-500 text-slate-950 font-extrabold text-xs flex items-center gap-1 hover:bg-sky-400">
                 <span>SH: ${s.shot || '?'}</span>
                 <i data-lucide="chevron-down" class="w-3 h-3"></i>
               </button>
@@ -1177,13 +1624,16 @@
             </button>
           </div>
 
-          <!-- Media Box -->
+          <!-- Media Box (Clicking Image opens Fullscreen Lightbox Editor!) -->
           <div class="bg-slate-100 border-b border-slate-300 relative min-h-[155px] flex flex-col items-center justify-center p-2">
             ${s.mediaUrl ? `
-              <div class="w-full h-36 bg-black rounded overflow-hidden flex items-center justify-center relative">
+              <div onclick="${s.mediaType === 'image' ? `openShotLightbox('${s.id}')` : ''}" class="${s.mediaType === 'image' ? 'cursor-pointer group' : ''} w-full h-36 bg-black rounded overflow-hidden flex items-center justify-center relative">
                 ${s.mediaType === 'video'
                   ? `<video id="vid_${s.id}" src="${s.mediaUrl}" class="max-w-full max-h-full object-contain" controls playsinline></video>`
-                  : `<img id="img_${s.id}" src="${s.mediaUrl}" class="max-w-full max-h-full object-contain">`
+                  : `<img id="img_${s.id}" src="${s.mediaUrl}" class="max-w-full max-h-full object-contain group-hover:scale-[1.02] transition">
+                     <span class="absolute bottom-1.5 right-1.5 bg-black/75 text-amber-400 text-[10px] font-bold px-2 py-0.5 rounded flex items-center gap-1 opacity-90 group-hover:opacity-100">
+                       <i data-lucide="maximize-2" class="w-3 h-3"></i> ขยาย / วาดเขียน
+                     </span>`
                 }
               </div>
               <div class="w-full grid grid-cols-3 gap-1 mt-1.5">
@@ -1226,10 +1676,173 @@
       lucide.createIcons();
     }
 
+    // FULLSCREEN LIGHTBOX EDITOR FOR TAB 2 IMAGES
+    function openShotLightbox(shotId) {
+      const shot = state.sheet.shots.find(s => s.id === shotId);
+      if (!shot || shot.mediaType !== 'image' || !shot.mediaUrl) return;
+
+      state.lightbox.shotId = shotId;
+      state.lightbox.scene = shot.scene || '1';
+      state.lightbox.shot = shot.shot || '1';
+      state.lightbox.undoDataUrl = null;
+      document.getElementById('btn-lb-undo').disabled = true;
+
+      document.getElementById('lb-scene-display').textContent = `Scene ${state.lightbox.scene}`;
+      document.getElementById('lb-shot-display').textContent = `Shot ${state.lightbox.shot}`;
+      document.getElementById('lb-lens-input').value = shot.lens || '';
+      document.getElementById('lb-notes-input').value = shot.notes || '';
+
+      const baseImg = document.getElementById('lb-base-img');
+      const canvas = document.getElementById('lb-draw-canvas');
+
+      openModal('modal-shot-lightbox');
+
+      baseImg.onload = () => {
+        canvas.width = baseImg.naturalWidth || 1000;
+        canvas.height = baseImg.naturalHeight || 750;
+        canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+      };
+      baseImg.src = shot.mediaUrl;
+    }
+
+    function initLightboxCanvas() {
+      const canvas = document.getElementById('lb-draw-canvas');
+      const ctx = canvas.getContext('2d');
+      let drawing = false;
+
+      const getPos = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: (e.clientX - rect.left) * (canvas.width / rect.width),
+          y: (e.clientY - rect.top) * (canvas.height / rect.height)
+        };
+      };
+
+      canvas.addEventListener('pointerdown', (e) => {
+        state.lightbox.undoDataUrl = canvas.toDataURL();
+        document.getElementById('btn-lb-undo').disabled = false;
+
+        drawing = true;
+        canvas.setPointerCapture(e.pointerId);
+        const pos = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(pos.x, pos.y);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!drawing) return;
+        const pos = getPos(e);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        const scaleStroke = Math.max(3, canvas.width / 220);
+
+        if (state.lightbox.isEraser) {
+          ctx.globalCompositeOperation = 'destination-out';
+          ctx.lineWidth = scaleStroke * 6;
+        } else {
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.strokeStyle = state.lightbox.penColor;
+          ctx.lineWidth = scaleStroke;
+        }
+        ctx.lineTo(pos.x, pos.y);
+        ctx.stroke();
+      });
+
+      const stop = () => {
+        if (!drawing) return;
+        drawing = false;
+        ctx.closePath();
+        ctx.globalCompositeOperation = 'source-over';
+      };
+      canvas.addEventListener('pointerup', stop);
+      canvas.addEventListener('pointercancel', stop);
+    }
+
+    function setLightboxPenColor(color, btn) {
+      state.lightbox.penColor = color;
+      state.lightbox.isEraser = false;
+      document.getElementById('btn-lb-eraser').classList.remove('bg-amber-500', 'text-slate-950');
+      document.querySelectorAll('.lb-color-btn').forEach(b => b.classList.remove('ring-2', 'ring-white'));
+      if (btn) btn.classList.add('ring-2', 'ring-white');
+    }
+
+    function toggleLightboxEraser() {
+      state.lightbox.isEraser = !state.lightbox.isEraser;
+      const btn = document.getElementById('btn-lb-eraser');
+      if (state.lightbox.isEraser) btn.classList.add('bg-amber-500', 'text-slate-950');
+      else btn.classList.remove('bg-amber-500', 'text-slate-950');
+    }
+
+    function undoLightboxCanvas() {
+      if (!state.lightbox.undoDataUrl) return;
+      const canvas = document.getElementById('lb-draw-canvas');
+      const ctx = canvas.getContext('2d');
+      const img = new Image();
+      img.onload = () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0);
+      };
+      img.src = state.lightbox.undoDataUrl;
+      state.lightbox.undoDataUrl = null;
+      document.getElementById('btn-lb-undo').disabled = true;
+    }
+
+    function resetLightboxCanvas() {
+      const canvas = document.getElementById('lb-draw-canvas');
+      state.lightbox.undoDataUrl = canvas.toDataURL();
+      document.getElementById('btn-lb-undo').disabled = false;
+      canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function openLightboxPicker(field) {
+      state.picker.context = 'lightbox';
+      state.picker.field = field;
+      const title = document.getElementById('picker-modal-title');
+      const modeBar = document.getElementById('picker-shot-mode-bar');
+
+      if (field === 'scene') {
+        title.textContent = 'เลือกหมายเลข Scene (1 - 50)';
+        modeBar.classList.add('hidden');
+        renderPickerGrid('num');
+      } else {
+        title.textContent = 'เลือกหมายเลข Shot';
+        modeBar.classList.remove('hidden');
+        renderPickerGrid('num');
+      }
+      openModal('modal-picker');
+    }
+
+    function saveLightboxChanges() {
+      const shot = state.sheet.shots.find(s => s.id === state.lightbox.shotId);
+      if (!shot) return;
+
+      const baseImg = document.getElementById('lb-base-img');
+      const drawCanvas = document.getElementById('lb-draw-canvas');
+
+      // Merge base image + new ink into a single image
+      const mergeCanvas = document.createElement('canvas');
+      mergeCanvas.width = baseImg.naturalWidth || drawCanvas.width;
+      mergeCanvas.height = baseImg.naturalHeight || drawCanvas.height;
+      const mCtx = mergeCanvas.getContext('2d');
+      mCtx.drawImage(baseImg, 0, 0, mergeCanvas.width, mergeCanvas.height);
+      mCtx.drawImage(drawCanvas, 0, 0, mergeCanvas.width, mergeCanvas.height);
+
+      shot.mediaUrl = mergeCanvas.toDataURL('image/jpeg', 0.92);
+      shot.scene = state.lightbox.scene;
+      shot.shot = state.lightbox.shot;
+      shot.lens = document.getElementById('lb-lens-input').value.trim();
+      shot.notes = document.getElementById('lb-notes-input').value.trim();
+
+      renderShotsGrid();
+      closeModal('modal-shot-lightbox');
+      setTimeout(() => jumpToShotCard(shot.id), 100);
+    }
+
     // POPUP PICKER FOR SCENE (1-50) & SHOT (1-50 / A-Z)
-    function openPickerModal(shotId, field) {
-      state.sheet.pickerTargetShotId = shotId;
-      state.sheet.pickerField = field;
+    function openCardPickerModal(shotId, field) {
+      state.picker.context = 'card';
+      state.picker.targetShotId = shotId;
+      state.picker.field = field;
 
       const title = document.getElementById('picker-modal-title');
       const modeBar = document.getElementById('picker-shot-mode-bar');
@@ -1278,8 +1891,16 @@
     }
 
     function selectPickerValue(val) {
-      if (state.sheet.pickerTargetShotId) {
-        updateShotField(state.sheet.pickerTargetShotId, state.sheet.pickerField, val);
+      if (state.picker.context === 'saveModal') {
+        state.compare.saveDraft[state.picker.field] = val;
+        document.getElementById(`save-modal-${state.picker.field}-val`).textContent =
+          state.picker.field === 'scene' ? `Scene ${val}` : `Shot ${val}`;
+      } else if (state.picker.context === 'lightbox') {
+        state.lightbox[state.picker.field] = val;
+        document.getElementById(`lb-${state.picker.field}-display`).textContent =
+          state.picker.field === 'scene' ? `Scene ${val}` : `Shot ${val}`;
+      } else if (state.picker.targetShotId) {
+        updateShotField(state.picker.targetShotId, state.picker.field, val);
         renderShotsGrid();
       }
       closeModal('modal-picker');
@@ -1301,7 +1922,6 @@
         return;
       }
 
-      // Group all existing shots by Scene
       const sceneMap = {};
       state.sheet.shots.forEach(s => {
         const sc = s.scene || 'ไม่ระบุ';
@@ -1381,7 +2001,6 @@
       const title = document.getElementById('a4-project-title').value || 'Untitled Production';
       const dt = document.getElementById('a4-shoot-datetime').value.replace('T', ' ') || '-';
 
-      // Render Header via offscreen canvas to support Thai font cleanly
       const headerCanvas = document.createElement('canvas');
       headerCanvas.width = 1588;
       headerCanvas.height = 180;
@@ -1403,7 +2022,6 @@
 
       doc.addImage(headerCanvas.toDataURL('image/png'), 'PNG', 0, 5, 210, 24);
 
-      // Render Shot Cards (2 columns per row)
       let x = 10;
       let y = 32;
       const cardW = 92;
@@ -1412,7 +2030,6 @@
       for (let i = 0; i < state.sheet.shots.length; i++) {
         const s = state.sheet.shots[i];
         if (y + cardH > 285) {
-          // Overlay current page ink if page 1
           if (doc.getNumberOfPages() === 1) {
             const inkCanvas = document.getElementById('a4-draw-canvas');
             doc.addImage(inkCanvas.toDataURL('image/png'), 'PNG', 0, 0, 210, 297);
@@ -1426,7 +2043,6 @@
         cCanvas.height = 624;
         const ctx = cCanvas.getContext('2d');
 
-        // Card border & header
         ctx.fillStyle = '#FFFFFF';
         ctx.fillRect(0, 0, 736, 624);
         ctx.strokeStyle = '#0F172A';
@@ -1439,7 +2055,6 @@
         ctx.font = 'bold 32px Sarabun, sans-serif';
         ctx.fillText(`SCENE: ${s.scene || '-'}   |   SHOT: ${s.shot || '-'}`, 24, 45);
 
-        // Media Thumbnail or Video Frame
         ctx.fillStyle = '#F1F5F9';
         ctx.fillRect(16, 82, 704, 330);
 
@@ -1468,7 +2083,6 @@
           ctx.fillText('No Media Attached', 260, 255);
         }
 
-        // Lens & Notes
         ctx.fillStyle = '#0F172A';
         ctx.font = 'bold 26px Sarabun, sans-serif';
         ctx.fillText(`Lens/Size: ${s.lens || '-'}`, 20, 455);
@@ -1491,7 +2105,6 @@
         }
       }
 
-      // Overlay Apple Pencil ink on Page 1
       if (doc.getNumberOfPages() === 1) {
         const inkCanvas = document.getElementById('a4-draw-canvas');
         doc.addImage(inkCanvas.toDataURL('image/png'), 'PNG', 0, 0, 210, 297);
@@ -1523,9 +2136,9 @@
           type,
           fileObj: file,
           url: URL.createObjectURL(file),
-          pageStrokes: {}, // { [pageIdx]: Array<Stroke> }
-          undoSnapshot: null, // Single-step undo
-          redoSnapshot: null  // Single-step redo
+          pageStrokes: {},
+          undoSnapshot: null,
+          redoSnapshot: null
         };
         state.scripts.files.push(scriptObj);
       });
@@ -1677,7 +2290,7 @@
       wrapper.dataset.pageIdx = pageIdx;
 
       const drawCanvas = document.createElement('canvas');
-      drawCanvas.className = `script-page-canvas ${state.scripts.drawMode ? '' : 'pointer-events-none'}`;
+      drawCanvas.className = `script-page-canvas ${state.scripts.drawMode ? '' : 'pointer-events-none'} absolute inset-0 w-full h-full z-20`;
       drawCanvas.dataset.pageIdx = pageIdx;
       wrapper.appendChild(drawCanvas);
       return wrapper;
@@ -1695,7 +2308,6 @@
       }
       redrawScriptPageCanvas(drawCanvas, fileData.pageStrokes[pageIdx]);
 
-      const ctx = drawCanvas.getContext('2d');
       let isDrawing = false;
       let currentStroke = null;
 
@@ -1709,7 +2321,6 @@
 
       drawCanvas.addEventListener('pointerdown', (e) => {
         if (!state.scripts.drawMode) return;
-        // Save single-step undo snapshot before drawing
         fileData.undoSnapshot = JSON.parse(JSON.stringify(fileData.pageStrokes));
         fileData.redoSnapshot = null;
         updateScriptUndoRedoButtons();
