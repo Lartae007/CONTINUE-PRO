@@ -130,9 +130,9 @@
       scrollbar-width: none;
     }
 
-    /* Extra wide Top Safe Area for iPad Standalone Status Bar */
+    /* Balanced Top Safe Area for iPad Standalone Status Bar */
     .pt-safe {
-      padding-top: calc(max(env(safe-area-inset-top, 24px), 24px) * 4 + 28px);
+      padding-top: calc(max(env(safe-area-inset-top, 20px), 20px) + 12px);
     }
 
     .pb-safe {
@@ -188,7 +188,7 @@
     <!-- TAB 1: SHOT COMPARISON (เปรียบเทียบ SHOT)                 -->
     <!-- ========================================================= -->
     <section id="tab-compare" class="w-full h-full flex flex-col bg-[#090D16]">
-      <!-- Top Bar with Extra iPad Safe Area -->
+      <!-- Top Bar with Balanced iPad Safe Area -->
       <header class="shrink-0 bg-[#111827] border-b border-slate-800 px-3 pb-2 pt-safe flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
         <div class="flex items-center gap-2 shrink-0">
           <div class="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
@@ -353,7 +353,7 @@
     <!-- TAB 2: A4 CONTINUITY SHEET & PDF EXPORT (บันทึก A4 / PDF) -->
     <!-- ========================================================= -->
     <section id="tab-sheet" class="hidden w-full h-full flex-col bg-[#090D16]">
-      <!-- Top Toolbar with Extra iPad Safe Area -->
+      <!-- Top Toolbar with Balanced iPad Safe Area -->
       <header class="shrink-0 bg-[#111827] border-b border-slate-800 px-3 pb-2 pt-safe flex items-center gap-2 overflow-x-auto no-scrollbar">
         <!-- Mode Switcher (Starts in Type/Tap Mode) -->
         <div class="flex items-center bg-slate-900 p-1 rounded-xl border border-slate-800 shrink-0">
@@ -593,7 +593,7 @@
   <!-- MODALS                                                    -->
   <!-- ========================================================= -->
 
-  <!-- 1. SAVE FROM TAB 1 TO TAB 2 MODAL (เลือก Scene / Shot / Take / Prefix / Day-Night / Status / 3 Notes) -->
+  <!-- 1. SAVE FROM TAB 1 TO TAB 2 MODAL -->
   <div id="modal-save-to-tab2" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm items-center justify-center p-4">
     <div class="bg-[#111827] border border-slate-700 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
       <div class="px-4 py-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between shrink-0">
@@ -660,7 +660,6 @@
             <button type="button" id="btn-save-status-NGC" onclick="setSaveModalStatus('NGC')" class="save-status-btn px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold">NGC</button>
             <button type="button" id="btn-save-status-NG" onclick="setSaveModalStatus('NG')" class="save-status-btn px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold">NG</button>
           </div>
-          <!-- Star Rating Box (Visible only when Circle Take selected) -->
           <div id="save-modal-stars-box" class="hidden mt-2 p-2 rounded-xl bg-amber-500/10 border border-amber-500/30 items-center justify-between">
             <span class="text-xs font-bold text-amber-300">ให้คะแนนดาว Circle Take:</span>
             <div class="flex items-center gap-1.5">
@@ -753,7 +752,7 @@
         </div>
       </div>
 
-      <!-- Right: Details Panel (Editable Scene, Shot, Take, Prefix, Day/Night, Status, 3 Notes) -->
+      <!-- Right: Details Panel -->
       <div class="w-full lg:w-[420px] bg-[#111827] border-t lg:border-t-0 lg:border-l border-slate-800 p-4 flex flex-col gap-3 overflow-y-auto shrink-0">
         <div class="flex items-center justify-between border-b border-slate-800 pb-2">
           <h3 class="text-sm font-bold text-white flex items-center gap-1.5">
@@ -944,11 +943,11 @@
         isEraser: false,
         undoDataUrl: null,
         redoDataUrl: null,
-        shots: [], // { id, scene, shot, take, prefix, timeOfDay, status, stars, lens, acting, wardrobe, propSet, mediaType, rawMediaUrl, mediaUrl, inkStrokes: [] }
+        shots: [],
         activeShotIdForMedia: null,
-        pickerContext: 'card', // 'card' | 'saveModal' | 'lightbox'
+        pickerContext: 'card',
         pickerTargetShotId: null,
-        pickerField: 'scene' // 'scene' | 'shot' | 'take'
+        pickerField: 'scene'
       },
       lightbox: {
         shotId: null,
