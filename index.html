@@ -17,7 +17,6 @@
   <link id="dynamic-manifest" rel="manifest" href="">
 
   <script>
-    // สร้างไอคอนสเลทกองถ่าย (SVG & PNG 512x512) และ Web App Manifest อัตโนมัติในไฟล์เดียว
     (function setupPWAAndIcons() {
       const svgString = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
         <defs>
@@ -131,10 +130,11 @@
       scrollbar-width: none;
     }
 
-    /* iPad Safe Area Padding Top & Bottom */
+    /* Extra wide Top Safe Area for iPad Standalone Status Bar */
     .pt-safe {
-      padding-top: max(env(safe-area-inset-top, 24px), 20px);
+      padding-top: calc(max(env(safe-area-inset-top, 24px), 24px) * 4 + 28px);
     }
+
     .pb-safe {
       padding-bottom: max(env(safe-area-inset-bottom, 10px), 10px);
     }
@@ -160,7 +160,12 @@
       touch-action: none;
     }
 
-    .comp-draw-canvas, .lightbox-draw-canvas, .script-page-canvas {
+    .script-page-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 20;
       touch-action: none;
     }
 
@@ -180,62 +185,59 @@
   <main class="flex-1 relative overflow-hidden w-full h-full">
 
     <!-- ========================================================= -->
-    <!-- TAB 1: SHOT COMPARISON (เปรียบเทียบ SHOT + วาดวง + บันทึก) -->
+    <!-- TAB 1: SHOT COMPARISON (เปรียบเทียบ SHOT)                 -->
     <!-- ========================================================= -->
     <section id="tab-compare" class="w-full h-full flex flex-col bg-[#090D16]">
-      <!-- Top Bar with iPad Safe Area -->
-      <header class="shrink-0 bg-[#111827] border-b border-slate-800 px-3 pb-2.5 pt-safe flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+      <!-- Top Bar with Extra iPad Safe Area -->
+      <header class="shrink-0 bg-[#111827] border-b border-slate-800 px-3 pb-2 pt-safe flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
         <div class="flex items-center gap-2 shrink-0">
-          <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
-            <i data-lucide="columns-2" class="w-5 h-5"></i>
+          <div class="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
+            <i data-lucide="columns-2" class="w-4 h-4"></i>
           </div>
           <div>
-            <h1 class="text-sm font-bold text-white leading-tight">เปรียบเทียบ Shot</h1>
-            <p class="text-[11px] text-slate-400 leading-tight">วาดวงมาร์คจุด & บันทึกส่งไป Tab 2</p>
+            <h1 class="text-xs sm:text-sm font-bold text-white leading-tight">เปรียบเทียบ Shot</h1>
+            <p class="text-[10px] text-slate-400 leading-tight">วาดมาร์คจุด &amp; บันทึกลง Tab 2</p>
           </div>
         </div>
 
-        <div class="flex items-center gap-2 shrink-0">
-          <!-- Toggle Draw / Circle Mode on Tab 1 -->
-          <button id="btn-comp-draw-toggle" onclick="toggleCompareDrawMode()" class="h-10 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition">
-            <i data-lucide="pen-tool" class="w-4 h-4 text-rose-400"></i>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- Draw / Mark Toggle for Tab 1 -->
+          <button id="btn-comp-draw" onclick="toggleCompareDrawMode()" class="h-9 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition">
+            <i data-lucide="pen-tool" class="w-3.5 h-3.5 text-amber-400"></i>
             <span>วาด/วงมาร์คจุด</span>
           </button>
 
-          <!-- Drawing Tools for Tab 1 -->
-          <div id="comp-draw-tools" class="hidden items-center gap-1.5 bg-slate-900 border border-slate-700 px-2.5 h-10 rounded-xl">
-            <button onclick="setCompPenColor('#EF4444', this)" class="comp-color-btn w-6 h-6 rounded-full bg-red-500 ring-2 ring-white" title="สีแดง"></button>
-            <button onclick="setCompPenColor('#FBBF24', this)" class="comp-color-btn w-6 h-6 rounded-full bg-amber-400" title="สีเหลือง"></button>
-            <button onclick="setCompPenColor('#38BDF8', this)" class="comp-color-btn w-6 h-6 rounded-full bg-sky-400" title="สีฟ้า"></button>
-            <div class="w-px h-5 bg-slate-700 mx-0.5"></div>
-            <button id="btn-comp-eraser" onclick="toggleCompEraser()" class="h-8 px-2 rounded-lg bg-slate-800 text-slate-300 text-xs flex items-center gap-1" title="ยางลบ">
+          <!-- Tab 1 Pen Controls -->
+          <div id="comp-pen-tools" class="hidden items-center gap-1 bg-slate-900 px-2 py-1 rounded-xl border border-slate-700">
+            <button onclick="setCompPenColor('#EF4444', this)" class="comp-color-btn w-6 h-6 rounded-full bg-red-500 ring-2 ring-white"></button>
+            <button onclick="setCompPenColor('#FBBF24', this)" class="comp-color-btn w-6 h-6 rounded-full bg-amber-400"></button>
+            <button onclick="setCompPenColor('#38BDF8', this)" class="comp-color-btn w-6 h-6 rounded-full bg-sky-400"></button>
+            <button id="btn-comp-eraser" onclick="toggleCompEraser()" class="h-7 px-2 rounded-lg bg-slate-800 text-slate-300 text-[11px]">
               <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
             </button>
-            <button id="btn-comp-undo" onclick="undoCompareDraw()" disabled class="h-8 w-8 rounded-lg bg-slate-800 text-slate-300 disabled:opacity-30 flex items-center justify-center" title="ย้อนกลับ 1 ครั้ง">
+            <button id="btn-comp-undo" onclick="undoCompInk()" disabled class="h-7 w-7 rounded-lg bg-slate-800 text-slate-300 disabled:opacity-30 flex items-center justify-center" title="ย้อนกลับ 1 ครั้ง">
               <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
             </button>
-            <button onclick="clearCompareDrawings()" class="h-8 px-2 rounded-lg bg-rose-500/20 text-rose-400 text-xs font-semibold">
-              ล้างเส้น
+            <button onclick="clearCompInk()" class="h-7 px-2 rounded-lg bg-rose-500/20 text-rose-400 text-[11px]">
+              ล้าง
             </button>
           </div>
 
           <!-- Overlay Toggle -->
-          <button id="btn-toggle-overlay" onclick="toggleOverlayMode()" class="h-10 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition">
-            <i data-lucide="layers" class="w-4 h-4 text-amber-400"></i>
-            <span>ซ้อนภาพเช็คตำแหน่ง</span>
+          <button id="btn-toggle-overlay" onclick="toggleOverlayMode()" class="h-9 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition">
+            <i data-lucide="layers" class="w-3.5 h-3.5 text-amber-400"></i>
+            <span>ซ้อนภาพ</span>
           </button>
 
           <!-- Overlay Slider -->
-          <div id="overlay-slider-box" class="hidden items-center gap-2 bg-slate-800/90 border border-amber-500/40 px-3 h-10 rounded-xl">
-            <span class="text-[11px] text-amber-300 font-medium">ความทึบ:</span>
-            <input type="range" id="overlay-opacity" min="0" max="100" value="50" oninput="updateOverlayOpacity(this.value)" class="w-20 sm:w-24 accent-amber-500 cursor-pointer">
-            <span id="overlay-opacity-val" class="text-[11px] text-white font-mono w-8">50%</span>
+          <div id="overlay-slider-box" class="hidden items-center gap-1.5 bg-slate-800/90 border border-amber-500/40 px-2.5 h-9 rounded-xl">
+            <input type="range" id="overlay-opacity" min="0" max="100" value="50" oninput="updateOverlayOpacity(this.value)" class="w-20 accent-amber-500 cursor-pointer">
+            <span id="overlay-opacity-val" class="text-[10px] text-white font-mono w-7">50%</span>
           </div>
 
           <!-- Swap Button -->
-          <button onclick="swapCompareSlots()" class="h-10 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition" title="สลับซ้าย-ขวา">
-            <i data-lucide="arrow-left-right" class="w-4 h-4 text-sky-400"></i>
-            <span class="hidden sm:inline">สลับฝั่ง</span>
+          <button onclick="swapCompareSlots()" class="h-9 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1 transition" title="สลับซ้าย-ขวา">
+            <i data-lucide="arrow-left-right" class="w-3.5 h-3.5 text-sky-400"></i>
           </button>
         </div>
       </header>
@@ -245,85 +247,65 @@
         <!-- Split View -->
         <div id="compare-split-view" class="w-full h-full grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3 overflow-hidden">
 
-          <!-- SLOT 1: PREVIOUS SHOT -->
+          <!-- SLOT 1: PREVIOUS SHOT (ดึงมาจาก Tab 2 เท่านั้น) -->
           <div class="bg-[#111827] border border-slate-800 rounded-2xl flex flex-col overflow-hidden h-full">
-            <!-- Slot Header -->
-            <div class="shrink-0 px-3 py-2 bg-slate-900/80 border-b border-slate-800 flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2 min-w-0 flex-1">
+            <div class="shrink-0 px-3 py-1.5 bg-slate-900/80 border-b border-slate-800 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
                 <span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-400 text-[11px] font-bold shrink-0">1. ฉากก่อนหน้า</span>
-                <input id="comp-label-prev" type="text" placeholder="ระบุ Scene / Shot..." class="bg-transparent text-xs text-white font-medium focus:outline-none truncate w-full">
+                <input id="comp-label-prev" type="text" placeholder="ระบุ Scene / Shot / Take..." class="bg-transparent text-xs text-white font-medium focus:outline-none truncate w-full">
               </div>
-              <button onclick="clearCompareSlot('prev')" class="text-slate-400 hover:text-rose-400 p-1.5 rounded-lg transition shrink-0" title="ล้างสื่อ">
+              <button onclick="clearCompareSlot('prev')" class="text-slate-400 hover:text-rose-400 p-1 rounded-lg transition shrink-0" title="ล้างสื่อ">
                 <i data-lucide="trash-2" class="w-4 h-4"></i>
               </button>
             </div>
 
-            <!-- Media Preview + Annotation Canvas -->
-            <div id="stage-prev" class="flex-1 relative bg-black/75 flex items-center justify-center overflow-hidden min-h-0">
+            <!-- Media Preview Area + Annotation Canvas -->
+            <div class="flex-1 relative bg-black/70 flex items-center justify-center overflow-hidden min-h-0">
               <div id="prev-empty" class="text-center p-4">
-                <i data-lucide="film" class="w-10 h-10 text-slate-600 mx-auto mb-2"></i>
-                <p class="text-xs text-slate-400">ยังไม่มีภาพหรือวิดีโอฉากก่อนหน้า</p>
-                <p class="text-[11px] text-slate-500 mt-0.5">เลือกถ่ายใหม่ อัปโหลด หรือดึงจาก Tab 2</p>
+                <i data-lucide="file-down" class="w-9 h-9 text-slate-600 mx-auto mb-2"></i>
+                <p class="text-xs text-slate-400">ดึงภาพหรือวิดีโอฉากก่อนหน้าจาก Tab 2</p>
               </div>
-              <img id="prev-img" class="hidden max-w-full max-h-full object-contain select-none" alt="Previous Shot">
+              <img id="prev-img" class="hidden max-w-full max-h-full object-contain" alt="Previous Shot">
               <video id="prev-video" class="hidden max-w-full max-h-full object-contain" controls loop playsinline></video>
-              <!-- Drawing Canvas Overlay -->
-              <canvas id="canvas-comp-prev" class="comp-draw-canvas pointer-events-none absolute inset-0 w-full h-full z-20"></canvas>
+              <canvas id="comp-canvas-prev" class="hidden absolute inset-0 w-full h-full z-20 touch-none pointer-events-none"></canvas>
             </div>
 
-            <!-- 4 Separate Import Buttons -->
-            <div class="shrink-0 p-2 bg-slate-900/90 border-t border-slate-800 grid grid-cols-4 gap-1.5">
-              <button onclick="triggerCompareInput('prev', 'photo')" class="h-10 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[11px] font-medium flex flex-col items-center justify-center gap-0.5">
-                <i data-lucide="camera" class="w-3.5 h-3.5 text-amber-400"></i>
-                <span>ถ่ายภาพ</span>
-              </button>
-              <button onclick="triggerCompareInput('prev', 'video')" class="h-10 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[11px] font-medium flex flex-col items-center justify-center gap-0.5">
-                <i data-lucide="video" class="w-3.5 h-3.5 text-rose-400"></i>
-                <span>ถ่ายวิดีโอ</span>
-              </button>
-              <button onclick="triggerCompareInput('prev', 'file')" class="h-10 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[11px] font-medium flex flex-col items-center justify-center gap-0.5">
-                <i data-lucide="folder-open" class="w-3.5 h-3.5 text-sky-400"></i>
-                <span>เลือกรูป/วิดีโอ</span>
-              </button>
-              <button onclick="openPullFromTab2Modal('prev')" class="h-10 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-[11px] font-semibold flex flex-col items-center justify-center gap-0.5">
-                <i data-lucide="file-down" class="w-3.5 h-3.5 text-amber-400"></i>
+            <!-- Single Button: Pull from Tab 2 Only -->
+            <div class="shrink-0 p-2 bg-slate-900/90 border-t border-slate-800">
+              <button onclick="openPullFromTab2Modal('prev')" class="w-full h-10 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 text-xs font-bold flex items-center justify-center gap-2 transition">
+                <i data-lucide="file-down" class="w-4 h-4 text-sky-400"></i>
                 <span>ดึงจาก Tab 2</span>
               </button>
             </div>
           </div>
 
-          <!-- SLOT 2: CURRENT SHOT (With Save to Tab 2 Button) -->
+          <!-- SLOT 2: CURRENT SHOT + SAVE TO TAB 2 -->
           <div class="bg-[#111827] border border-slate-800 rounded-2xl flex flex-col overflow-hidden h-full">
-            <!-- Slot Header -->
-            <div class="shrink-0 px-3 py-2 bg-slate-900/80 border-b border-slate-800 flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2 min-w-0 flex-1">
+            <div class="shrink-0 px-3 py-1.5 bg-slate-900/80 border-b border-slate-800 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
                 <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[11px] font-bold shrink-0">2. ฉากปัจจุบัน</span>
-                <input id="comp-label-curr" type="text" placeholder="ระบุ Scene / Shot..." class="bg-transparent text-xs text-white font-medium focus:outline-none truncate w-full">
+                <input id="comp-label-curr" type="text" placeholder="ระบุ Scene / Shot / Take..." class="bg-transparent text-xs text-white font-medium focus:outline-none truncate w-full">
               </div>
-
-              <div class="flex items-center gap-1.5 shrink-0">
-                <!-- Prominent Save to Tab 2 Button -->
-                <button id="btn-save-curr-to-tab2" onclick="openSaveCompareToTab2Modal()" class="h-8 px-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs flex items-center gap-1 shadow-md transition active:scale-95">
-                  <i data-lucide="save" class="w-3.5 h-3.5"></i>
+              <div class="flex items-center gap-1 shrink-0">
+                <button onclick="openSaveCompareToTab2Modal()" class="h-7 px-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-extrabold flex items-center gap-1 shadow">
+                  <i data-lucide="send" class="w-3 h-3"></i>
                   <span>บันทึกไป Tab 2</span>
                 </button>
-                <button onclick="clearCompareSlot('curr')" class="text-slate-400 hover:text-rose-400 p-1.5 rounded-lg transition" title="ล้างสื่อ">
+                <button onclick="clearCompareSlot('curr')" class="text-slate-400 hover:text-rose-400 p-1 rounded-lg transition" title="ล้างสื่อ">
                   <i data-lucide="trash-2" class="w-4 h-4"></i>
                 </button>
               </div>
             </div>
 
-            <!-- Media Preview + Annotation Canvas -->
-            <div id="stage-curr" class="flex-1 relative bg-black/75 flex items-center justify-center overflow-hidden min-h-0">
+            <!-- Media Preview Area + Annotation Canvas -->
+            <div class="flex-1 relative bg-black/70 flex items-center justify-center overflow-hidden min-h-0">
               <div id="curr-empty" class="text-center p-4">
-                <i data-lucide="clapperboard" class="w-10 h-10 text-slate-600 mx-auto mb-2"></i>
-                <p class="text-xs text-slate-400">ยังไม่มีภาพหรือวิดีโอฉากปัจจุบัน</p>
-                <p class="text-[11px] text-slate-500 mt-0.5">ถ่ายภาพ วาดวงมาร์คจุด แล้วกด "บันทึกไป Tab 2"</p>
+                <i data-lucide="clapperboard" class="w-9 h-9 text-slate-600 mx-auto mb-2"></i>
+                <p class="text-xs text-slate-400">ถ่ายภาพ/วิดีโอฉากปัจจุบัน วาดวงมาร์คจุด แล้วกดบันทึกไป Tab 2</p>
               </div>
-              <img id="curr-img" class="hidden max-w-full max-h-full object-contain select-none" alt="Current Shot">
+              <img id="curr-img" class="hidden max-w-full max-h-full object-contain" alt="Current Shot">
               <video id="curr-video" class="hidden max-w-full max-h-full object-contain" controls loop playsinline></video>
-              <!-- Drawing Canvas Overlay -->
-              <canvas id="canvas-comp-curr" class="comp-draw-canvas pointer-events-none absolute inset-0 w-full h-full z-20"></canvas>
+              <canvas id="comp-canvas-curr" class="hidden absolute inset-0 w-full h-full z-20 touch-none pointer-events-none"></canvas>
             </div>
 
             <!-- 4 Separate Import Buttons -->
@@ -353,10 +335,8 @@
           <div class="absolute top-3 left-3 z-20 bg-slate-900/85 backdrop-blur px-3 py-1.5 rounded-xl border border-slate-700 text-xs text-slate-200">
             <span class="text-sky-400 font-bold">ฐาน:</span> ฉากก่อนหน้า &nbsp;|&nbsp; <span class="text-emerald-400 font-bold">ซ้อนทับ:</span> ฉากปัจจุบัน
           </div>
-          <!-- Base Media (Prev) -->
           <img id="ov-base-img" class="hidden max-w-full max-h-full object-contain" alt="Base">
           <video id="ov-base-video" class="hidden max-w-full max-h-full object-contain" autoplay loop muted playsinline></video>
-          <!-- Top Media (Curr) -->
           <img id="ov-top-img" class="hidden max-w-full max-h-full object-contain absolute pointer-events-none" style="opacity: 0.5;" alt="Overlay">
           <video id="ov-top-video" class="hidden max-w-full max-h-full object-contain absolute pointer-events-none" style="opacity: 0.5;" autoplay loop muted playsinline></video>
         </div>
@@ -373,38 +353,38 @@
     <!-- TAB 2: A4 CONTINUITY SHEET & PDF EXPORT (บันทึก A4 / PDF) -->
     <!-- ========================================================= -->
     <section id="tab-sheet" class="hidden w-full h-full flex-col bg-[#090D16]">
-      <!-- Top Toolbar with iPad Safe Area -->
-      <header class="shrink-0 bg-[#111827] border-b border-slate-800 px-3 pb-2.5 pt-safe flex items-center gap-2 overflow-x-auto no-scrollbar">
+      <!-- Top Toolbar with Extra iPad Safe Area -->
+      <header class="shrink-0 bg-[#111827] border-b border-slate-800 px-3 pb-2 pt-safe flex items-center gap-2 overflow-x-auto no-scrollbar">
         <!-- Mode Switcher (Starts in Type/Tap Mode) -->
         <div class="flex items-center bg-slate-900 p-1 rounded-xl border border-slate-800 shrink-0">
-          <button id="btn-mode-type" onclick="setA4Mode('type')" class="h-9 px-3 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition">
-            <i data-lucide="mouse-pointer-click" class="w-4 h-4"></i>
+          <button id="btn-mode-type" onclick="setA4Mode('type')" class="h-8 px-2.5 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition">
+            <i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5"></i>
             <span>โหมดพิมพ์ / แตะ</span>
           </button>
-          <button id="btn-mode-draw" onclick="setA4Mode('draw')" class="h-9 px-3 rounded-lg text-slate-300 hover:text-white font-semibold text-xs flex items-center gap-1.5 transition">
-            <i data-lucide="pen-tool" class="w-4 h-4 text-amber-400"></i>
+          <button id="btn-mode-draw" onclick="setA4Mode('draw')" class="h-8 px-2.5 rounded-lg text-slate-300 hover:text-white font-semibold text-xs flex items-center gap-1.5 transition">
+            <i data-lucide="pen-tool" class="w-3.5 h-3.5 text-amber-400"></i>
             <span>เขียน Apple Pencil</span>
           </button>
         </div>
 
         <!-- Pencil Tools (Visible when Draw mode active) -->
         <div id="a4-draw-tools" class="hidden items-center gap-1.5 bg-slate-900 px-2.5 py-1 rounded-xl border border-slate-700 shrink-0">
-          <button onclick="setA4PenColor('#EF4444', this)" class="a4-color-btn w-7 h-7 rounded-full bg-red-500 ring-2 ring-white"></button>
-          <button onclick="setA4PenColor('#2563EB', this)" class="a4-color-btn w-7 h-7 rounded-full bg-blue-600"></button>
-          <button onclick="setA4PenColor('#0F172A', this)" class="a4-color-btn w-7 h-7 rounded-full bg-slate-900 border border-slate-500"></button>
-          <button onclick="setA4PenColor('#10B981', this)" class="a4-color-btn w-7 h-7 rounded-full bg-emerald-500"></button>
-          <div class="w-px h-5 bg-slate-700 mx-1"></div>
-          <button id="btn-a4-eraser" onclick="toggleA4Eraser()" class="h-8 px-2.5 rounded-lg bg-slate-800 text-slate-300 text-xs flex items-center gap-1">
+          <button onclick="setA4PenColor('#EF4444', this)" class="a4-color-btn w-6 h-6 rounded-full bg-red-500 ring-2 ring-white"></button>
+          <button onclick="setA4PenColor('#2563EB', this)" class="a4-color-btn w-6 h-6 rounded-full bg-blue-600"></button>
+          <button onclick="setA4PenColor('#0F172A', this)" class="a4-color-btn w-6 h-6 rounded-full bg-slate-900 border border-slate-500"></button>
+          <button onclick="setA4PenColor('#10B981', this)" class="a4-color-btn w-6 h-6 rounded-full bg-emerald-500"></button>
+          <div class="w-px h-4 bg-slate-700 mx-0.5"></div>
+          <button id="btn-a4-eraser" onclick="toggleA4Eraser()" class="h-7 px-2 rounded-lg bg-slate-800 text-slate-300 text-xs flex items-center gap-1">
             <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
             <span>ยางลบ</span>
           </button>
-          <button id="btn-a4-undo" onclick="undoA4Canvas()" disabled class="h-8 w-8 rounded-lg bg-slate-800 text-slate-300 disabled:opacity-30 flex items-center justify-center" title="ย้อนกลับ 1 ครั้ง">
-            <i data-lucide="undo-2" class="w-4 h-4"></i>
+          <button id="btn-a4-undo" onclick="undoA4Canvas()" disabled class="h-7 w-7 rounded-lg bg-slate-800 text-slate-300 disabled:opacity-30 flex items-center justify-center" title="ย้อนกลับ 1 ครั้ง">
+            <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
           </button>
-          <button id="btn-a4-redo" onclick="redoA4Canvas()" disabled class="h-8 w-8 rounded-lg bg-slate-800 text-slate-300 disabled:opacity-30 flex items-center justify-center" title="เดินหน้า 1 ครั้ง">
-            <i data-lucide="redo-2" class="w-4 h-4"></i>
+          <button id="btn-a4-redo" onclick="redoA4Canvas()" disabled class="h-7 w-7 rounded-lg bg-slate-800 text-slate-300 disabled:opacity-30 flex items-center justify-center" title="เดินหน้า 1 ครั้ง">
+            <i data-lucide="redo-2" class="w-3.5 h-3.5"></i>
           </button>
-          <button onclick="clearA4Canvas()" class="h-8 px-2 rounded-lg bg-rose-500/20 text-rose-400 text-xs font-medium">
+          <button onclick="clearA4Canvas()" class="h-7 px-2 rounded-lg bg-rose-500/20 text-rose-400 text-xs font-medium">
             ล้างหมึก
           </button>
         </div>
@@ -412,20 +392,20 @@
         <div class="flex-1"></div>
 
         <!-- Quick Scene Search -->
-        <button onclick="openSceneSearchModal()" class="h-10 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 shrink-0">
-          <i data-lucide="search" class="w-4 h-4 text-sky-400"></i>
+        <button onclick="openSceneSearchModal()" class="h-9 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 shrink-0">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-sky-400"></i>
           <span>ค้นหาฉาก</span>
         </button>
 
         <!-- Add Shot Card -->
-        <button onclick="addShotCard()" class="h-10 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 shadow-lg shadow-emerald-950/50">
-          <i data-lucide="plus-square" class="w-4 h-4"></i>
+        <button onclick="addShotCard()" class="h-9 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 shadow-lg shadow-emerald-950/50">
+          <i data-lucide="plus-square" class="w-3.5 h-3.5"></i>
           <span>เพิ่มช่อง Shot</span>
         </button>
 
         <!-- Export PDF -->
-        <button onclick="exportA4ToPDF()" class="h-10 px-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 shrink-0 shadow-lg shadow-amber-950/50">
-          <i data-lucide="file-down" class="w-4 h-4"></i>
+        <button onclick="exportA4ToPDF()" class="h-9 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 shrink-0 shadow-lg shadow-amber-950/50">
+          <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
           <span>สรุปเป็น PDF</span>
         </button>
       </header>
@@ -444,7 +424,6 @@
                 <span class="bg-slate-900 text-amber-400 text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider">CONTINUITY LOG</span>
                 <span class="text-xs text-slate-500 font-semibold">ใบรายงานความต่อเนื่องกองถ่าย</span>
               </div>
-              <!-- Square Input Box for Project Title -->
               <label class="block text-[11px] font-bold text-slate-600 mb-1">ชื่อเรื่อง / โปรเจกต์ (PROJECT TITLE)</label>
               <input id="a4-project-title" type="text" placeholder="พิมพ์ชื่อเรื่องภาพยนตร์ / ซีรีส์ / โฆษณา..." class="w-full border-2 border-slate-800 rounded-none px-3 py-2 text-base font-bold text-slate-900 bg-slate-50 focus:bg-white focus:border-amber-500 focus:outline-none">
             </div>
@@ -467,7 +446,7 @@
               <i data-lucide="layout-grid" class="w-7 h-7"></i>
             </div>
             <h3 class="text-base font-bold text-slate-800">ยังไม่มีช่องบันทึก Shot ในหน้านี้</h3>
-            <p class="text-xs text-slate-500 mt-1 max-w-sm">กดปุ่ม <strong>"+ เพิ่มช่อง Shot"</strong> ด้านบน หรือกด <strong>"บันทึกไป Tab 2"</strong> จากหน้าเปรียบเทียบ Shot เพื่อสร้างช่องบันทึกพร้อมภาพทันที</p>
+            <p class="text-xs text-slate-500 mt-1 max-w-sm">กดปุ่ม <strong>"+ เพิ่มช่อง Shot"</strong> ด้านบน หรือส่งภาพที่ถ่ายและวาดมาร์คจุดมาจาก Tab 1 ได้ทันที</p>
             <button onclick="addShotCard()" class="mt-4 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center gap-2 hover:bg-slate-800">
               <i data-lucide="plus" class="w-4 h-4 text-amber-400"></i>
               <span>เพิ่มช่อง Shot แรก</span>
@@ -501,18 +480,18 @@
 
       <!-- VIEW A: FILE LIST VIEW -->
       <div id="script-list-view" class="w-full h-full flex flex-col">
-        <header class="shrink-0 bg-[#111827] border-b border-slate-800 px-4 pb-3 pt-safe flex items-center justify-between gap-3">
+        <header class="shrink-0 bg-[#111827] border-b border-slate-800 px-4 pb-2.5 pt-safe flex items-center justify-between gap-3">
           <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
-              <i data-lucide="book-open-text" class="w-5 h-5"></i>
+            <div class="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
+              <i data-lucide="book-open-text" class="w-4 h-4"></i>
             </div>
             <div>
-              <h1 class="text-sm font-bold text-white">คลังไฟล์บทภาพยนตร์ (Scripts)</h1>
-              <p class="text-[11px] text-slate-400">อัปโหลดได้หลายไฟล์ แล้วแตะเลือกไฟล์เพื่อเปิดอ่านและเขียนโน้ต</p>
+              <h1 class="text-xs sm:text-sm font-bold text-white">คลังไฟล์บทภาพยนตร์ (Scripts)</h1>
+              <p class="text-[10px] text-slate-400">แตะเลือกไฟล์เพื่อเปิดอ่านและเขียนโน้ต</p>
             </div>
           </div>
 
-          <button onclick="document.getElementById('inp-script-upload').click()" class="h-10 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 shrink-0 shadow-lg shadow-amber-950/40">
+          <button onclick="document.getElementById('inp-script-upload').click()" class="h-9 px-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 shrink-0 shadow-lg shadow-amber-950/40">
             <i data-lucide="file-plus-2" class="w-4 h-4"></i>
             <span>+ เพิ่มไฟล์บท</span>
           </button>
@@ -538,39 +517,40 @@
 
       <!-- VIEW B: SCRIPT READER & APPLE PENCIL ANNOTATION VIEW -->
       <div id="script-reader-view" class="hidden w-full h-full flex-col bg-[#0B1120]">
-        <header class="shrink-0 bg-[#111827] border-b border-slate-800 px-3 pb-2.5 pt-safe flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+        <header class="shrink-0 bg-[#111827] border-b border-slate-800 px-3 pb-2 pt-safe flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
           <div class="flex items-center gap-2 shrink-0">
-            <button onclick="closeScriptReader()" class="h-10 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs font-bold flex items-center gap-1.5">
+            <button onclick="closeScriptReader()" class="h-9 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs font-bold flex items-center gap-1.5">
               <i data-lucide="arrow-left" class="w-4 h-4 text-amber-400"></i>
               <span>กลับหน้ารายการ</span>
             </button>
-            <div class="max-w-[180px] sm:max-w-xs truncate">
+            <div class="max-w-[160px] sm:max-w-xs truncate">
               <h2 id="reader-file-title" class="text-xs font-bold text-white truncate">ชื่อไฟล์บท</h2>
               <p id="reader-file-meta" class="text-[10px] text-slate-400">PDF Document</p>
             </div>
           </div>
 
+          <!-- Annotation Tools -->
           <div class="flex items-center gap-1.5 shrink-0">
-            <button id="btn-script-draw-toggle" onclick="toggleScriptDrawMode()" class="h-10 px-3 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5">
-              <i data-lucide="pen-tool" class="w-4 h-4 text-amber-400"></i>
+            <button id="btn-script-draw-toggle" onclick="toggleScriptDrawMode()" class="h-9 px-3 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5">
+              <i data-lucide="pen-tool" class="w-3.5 h-3.5 text-amber-400"></i>
               <span>โหมดเขียนบท: ปิด</span>
             </button>
 
-            <div id="script-pen-controls" class="hidden items-center gap-1.5 bg-slate-900 px-2.5 py-1 rounded-xl border border-slate-700">
+            <div id="script-pen-controls" class="hidden items-center gap-1.5 bg-slate-900 px-2 py-1 rounded-xl border border-slate-700">
               <button onclick="setScriptPenColor('#EF4444', this)" class="script-color-btn w-6 h-6 rounded-full bg-red-500 ring-2 ring-white"></button>
               <button onclick="setScriptPenColor('#FBBF24', this)" class="script-color-btn w-6 h-6 rounded-full bg-amber-400"></button>
               <button onclick="setScriptPenColor('#38BDF8', this)" class="script-color-btn w-6 h-6 rounded-full bg-sky-400"></button>
-              <div class="w-px h-5 bg-slate-700 mx-0.5"></div>
-              <button id="btn-script-eraser" onclick="toggleScriptEraser()" class="h-8 px-2 rounded-lg bg-slate-800 text-slate-300 text-xs">
+              <div class="w-px h-4 bg-slate-700 mx-0.5"></div>
+              <button id="btn-script-eraser" onclick="toggleScriptEraser()" class="h-7 px-2 rounded-lg bg-slate-800 text-slate-300 text-xs">
                 <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
               </button>
-              <button id="btn-script-undo" onclick="undoScriptStroke()" disabled class="h-8 w-8 rounded-lg bg-slate-800 text-slate-300 disabled:opacity-30 flex items-center justify-center" title="ย้อนกลับ 1 ครั้ง">
-                <i data-lucide="undo-2" class="w-4 h-4"></i>
+              <button id="btn-script-undo" onclick="undoScriptStroke()" disabled class="h-7 w-7 rounded-lg bg-slate-800 text-slate-300 disabled:opacity-30 flex items-center justify-center" title="ย้อนกลับ 1 ครั้ง">
+                <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
               </button>
-              <button id="btn-script-redo" onclick="redoScriptStroke()" disabled class="h-8 w-8 rounded-lg bg-slate-800 text-slate-300 disabled:opacity-30 flex items-center justify-center" title="เดินหน้า 1 ครั้ง">
-                <i data-lucide="redo-2" class="w-4 h-4"></i>
+              <button id="btn-script-redo" onclick="redoScriptStroke()" disabled class="h-7 w-7 rounded-lg bg-slate-800 text-slate-300 disabled:opacity-30 flex items-center justify-center" title="เดินหน้า 1 ครั้ง">
+                <i data-lucide="redo-2" class="w-3.5 h-3.5"></i>
               </button>
-              <button onclick="clearCurrentScriptInk()" class="h-8 px-2 rounded-lg bg-rose-500/20 text-rose-400 text-xs">
+              <button onclick="clearCurrentScriptInk()" class="h-7 px-2 rounded-lg bg-rose-500/20 text-rose-400 text-xs">
                 ล้างหมึก
               </button>
             </div>
@@ -613,12 +593,12 @@
   <!-- MODALS                                                    -->
   <!-- ========================================================= -->
 
-  <!-- 1. SAVE CURRENT SHOT FROM TAB 1 TO TAB 2 MODAL -->
+  <!-- 1. SAVE FROM TAB 1 TO TAB 2 MODAL (เลือก Scene / Shot / Take / Prefix / Day-Night / Status / 3 Notes) -->
   <div id="modal-save-to-tab2" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm items-center justify-center p-4">
-    <div class="bg-[#111827] border border-slate-700 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl flex flex-col">
-      <div class="px-4 py-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+    <div class="bg-[#111827] border border-slate-700 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+      <div class="px-4 py-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between shrink-0">
         <div class="flex items-center gap-2">
-          <i data-lucide="save" class="w-4 h-4 text-emerald-400"></i>
+          <i data-lucide="send" class="w-4 h-4 text-amber-400"></i>
           <h3 class="text-sm font-bold text-white">บันทึกฉากปัจจุบันไปยัง Tab 2</h3>
         </div>
         <button onclick="closeModal('modal-save-to-tab2')" class="text-slate-400 hover:text-white p-1">
@@ -626,156 +606,260 @@
         </button>
       </div>
 
-      <div class="p-4 space-y-4">
-        <p class="text-xs text-slate-400">ระบบจะรวมภาพถ่ายและรอยปากกาที่วาดวงมาร์คจุดไว้ ส่งเข้าไปสร้างเป็นช่องบันทึกใหม่ในหน้า A4 (Tab 2) ทันที</p>
-
-        <!-- Scene & Shot Quick Picker Triggers -->
-        <div class="grid grid-cols-2 gap-3">
+      <div class="p-4 space-y-3 overflow-y-auto">
+        <!-- Scene, Shot & Take Selectors -->
+        <div class="grid grid-cols-3 gap-2">
           <div>
-            <label class="block text-[11px] font-bold text-slate-400 mb-1">เลือก SCENE</label>
-            <button onclick="openSaveModalPicker('scene')" class="w-full h-11 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm flex items-center justify-between">
-              <span id="save-modal-scene-val">Scene 1</span>
-              <i data-lucide="chevron-down" class="w-4 h-4"></i>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">Scene (ฉาก)</label>
+            <button id="btn-save-modal-scene" onclick="openPickerModalForSave('scene')" class="w-full h-10 px-2.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center justify-between">
+              <span>SC: 1</span>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
             </button>
           </div>
           <div>
-            <label class="block text-[11px] font-bold text-slate-400 mb-1">เลือก SHOT</label>
-            <button onclick="openSaveModalPicker('shot')" class="w-full h-11 px-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm flex items-center justify-between">
-              <span id="save-modal-shot-val">Shot 1</span>
-              <i data-lucide="chevron-down" class="w-4 h-4"></i>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">Shot (คัท)</label>
+            <button id="btn-save-modal-shot" onclick="openPickerModalForSave('shot')" class="w-full h-10 px-2.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold text-xs flex items-center justify-between">
+              <span>SH: 1</span>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
             </button>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">Take (เทค)</label>
+            <button id="btn-save-modal-take" onclick="openPickerModalForSave('take')" class="w-full h-10 px-2.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs flex items-center justify-between">
+              <span>TK: 1</span>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- PREFIX (INT/EXT) & TIME (DAY/NIGHT) -->
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">PREFIX (สถานที่)</label>
+            <div class="grid grid-cols-2 gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+              <button type="button" id="btn-save-prefix-INT" onclick="setSaveModalPrefix('INT')" class="h-8 rounded-lg bg-amber-500 text-slate-950 font-extrabold text-xs transition">INT</button>
+              <button type="button" id="btn-save-prefix-EXT" onclick="setSaveModalPrefix('EXT')" class="h-8 rounded-lg text-slate-400 font-bold text-xs transition">EXT</button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">DAY / NIGHT (เวลา)</label>
+            <div class="grid grid-cols-2 gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+              <button type="button" id="btn-save-time-DAY" onclick="setSaveModalTime('DAY')" class="h-8 rounded-lg bg-sky-400 text-slate-950 font-extrabold text-xs transition">DAY</button>
+              <button type="button" id="btn-save-time-NIGHT" onclick="setSaveModalTime('NIGHT')" class="h-8 rounded-lg text-slate-400 font-bold text-xs transition">NIGHT</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAKE STATUS & 3 STARS FOR CIRCLE TAKE -->
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 mb-1">สถานะ Take (Status)</label>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" id="btn-save-status-CIRCLE" onclick="setSaveModalStatus('CIRCLE')" class="save-status-btn px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold">Circle Take</button>
+            <button type="button" id="btn-save-status-B-NEG" onclick="setSaveModalStatus('B-NEG')" class="save-status-btn px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold">B-Neg</button>
+            <button type="button" id="btn-save-status-NGA" onclick="setSaveModalStatus('NGA')" class="save-status-btn px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold">NGA</button>
+            <button type="button" id="btn-save-status-NGC" onclick="setSaveModalStatus('NGC')" class="save-status-btn px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold">NGC</button>
+            <button type="button" id="btn-save-status-NG" onclick="setSaveModalStatus('NG')" class="save-status-btn px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold">NG</button>
+          </div>
+          <!-- Star Rating Box (Visible only when Circle Take selected) -->
+          <div id="save-modal-stars-box" class="hidden mt-2 p-2 rounded-xl bg-amber-500/10 border border-amber-500/30 items-center justify-between">
+            <span class="text-xs font-bold text-amber-300">ให้คะแนนดาว Circle Take:</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="setSaveModalStars(1)" class="save-star-btn px-2.5 py-1 rounded-lg bg-slate-800 text-slate-400 text-xs font-bold">★ 1</button>
+              <button type="button" onclick="setSaveModalStars(2)" class="save-star-btn px-2.5 py-1 rounded-lg bg-slate-800 text-slate-400 text-xs font-bold">★★ 2</button>
+              <button type="button" onclick="setSaveModalStars(3)" class="save-star-btn px-2.5 py-1 rounded-lg bg-slate-800 text-slate-400 text-xs font-bold">★★★ 3</button>
+            </div>
           </div>
         </div>
 
         <div>
-          <label class="block text-[11px] font-bold text-slate-400 mb-1">ขนาดภาพ / เลนส์ (เช่น MS, 50mm)</label>
-          <input id="save-modal-lens" type="text" placeholder="ระบุขนาดภาพหรือระยะเลนส์..." class="w-full h-10 px-3 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs focus:outline-none focus:border-amber-500">
+          <label class="block text-[11px] font-bold text-slate-400 mb-1">ขนาดภาพ / เลนส์</label>
+          <input id="inp-save-modal-lens" type="text" placeholder="เช่น MS, CU, 50mm..." class="w-full h-9 px-3 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs focus:outline-none focus:border-amber-500">
         </div>
 
-        <div>
-          <label class="block text-[11px] font-bold text-slate-400 mb-1">หมายเหตุ Continuity (เสื้อผ้า, พร็อพ, แอคชั่น)</label>
-          <textarea id="save-modal-notes" rows="3" placeholder="บันทึกจุดสำคัญที่ต้องการให้ต่อเนื่อง..." class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs focus:outline-none focus:border-amber-500 resize-none"></textarea>
+        <!-- 3 Separate Note Fields -->
+        <div class="space-y-2">
+          <div>
+            <label class="block text-[11px] font-bold text-amber-400 mb-0.5">ACTING</label>
+            <textarea id="inp-save-modal-acting" rows="2" placeholder="" class="w-full p-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs focus:outline-none focus:border-amber-500 resize-none"></textarea>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-sky-400 mb-0.5">เสื้อผ้า</label>
+            <textarea id="inp-save-modal-wardrobe" rows="2" placeholder="" class="w-full p-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs focus:outline-none focus:border-sky-500 resize-none"></textarea>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-emerald-400 mb-0.5">PROP / SET</label>
+            <textarea id="inp-save-modal-propset" rows="2" placeholder="" class="w-full p-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs focus:outline-none focus:border-emerald-500 resize-none"></textarea>
+          </div>
         </div>
 
-        <div class="flex items-center gap-2 pt-2">
-          <button onclick="closeModal('modal-save-to-tab2')" class="flex-1 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">
+        <div class="flex items-center gap-2 pt-1">
+          <button onclick="closeModal('modal-save-to-tab2')" class="flex-1 h-11 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs">
             ยกเลิก
           </button>
-          <button onclick="confirmSaveCompareToTab2()" class="flex-1 h-11 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-lg">
-            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-            <span>ยืนยันบันทึกไป Tab 2</span>
+          <button onclick="confirmSaveCompareToTab2()" class="flex-1 h-11 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-lg">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>ยืนยันส่งไป Tab 2</span>
           </button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- 2. FULLSCREEN LIGHTBOX IMAGE EDITOR MODAL FOR TAB 2 (ภาพใหญ่ฝั่งซ้าย + วาดเขียน + แก้ไขข้อมูลฝั่งขวา) -->
+  <!-- 2. TAB 2 FULL-SCREEN LIGHTBOX IMAGE EDITOR & RIGHT-SIDE DETAILS -->
   <div id="modal-shot-lightbox" class="hidden fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex-col">
-    <!-- Top Bar with iPad Safe Area -->
+    <!-- Top Header -->
     <div class="shrink-0 bg-[#111827] border-b border-slate-800 px-4 pb-2.5 pt-safe flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
       <div class="flex items-center gap-2 shrink-0">
-        <span class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-400 text-xs font-bold">ขยายภาพ & แก้ไขข้อมูล Shot</span>
+        <span class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-400 text-xs font-bold">ขยายภาพเต็มจอ &amp; วาดแก้ไข</span>
       </div>
 
-      <!-- Drawing Toolbar inside Lightbox -->
+      <!-- Lightbox Pen Controls -->
       <div class="flex items-center gap-1.5 bg-slate-900 px-3 py-1 rounded-xl border border-slate-700 shrink-0">
-        <span class="text-[11px] text-slate-400 mr-1 hidden sm:inline">วาดเขียนบนภาพ:</span>
-        <button onclick="setLightboxPenColor('#EF4444', this)" class="lb-color-btn w-7 h-7 rounded-full bg-red-500 ring-2 ring-white" title="สีแดง"></button>
-        <button onclick="setLightboxPenColor('#FBBF24', this)" class="lb-color-btn w-7 h-7 rounded-full bg-amber-400" title="สีเหลือง"></button>
-        <button onclick="setLightboxPenColor('#38BDF8', this)" class="lb-color-btn w-7 h-7 rounded-full bg-sky-400" title="สีฟ้า"></button>
-        <button onclick="setLightboxPenColor('#10B981', this)" class="lb-color-btn w-7 h-7 rounded-full bg-emerald-500" title="สีเขียว"></button>
-        <div class="w-px h-5 bg-slate-700 mx-1"></div>
-        <button id="btn-lb-eraser" onclick="toggleLightboxEraser()" class="h-8 px-2.5 rounded-lg bg-slate-800 text-slate-300 text-xs flex items-center gap-1">
+        <button onclick="setLbPenColor('#EF4444', this)" class="lb-color-btn w-6 h-6 rounded-full bg-red-500 ring-2 ring-white"></button>
+        <button onclick="setLbPenColor('#FBBF24', this)" class="lb-color-btn w-6 h-6 rounded-full bg-amber-400"></button>
+        <button onclick="setLbPenColor('#38BDF8', this)" class="lb-color-btn w-6 h-6 rounded-full bg-sky-400"></button>
+        <button onclick="setLbPenColor('#10B981', this)" class="lb-color-btn w-6 h-6 rounded-full bg-emerald-500"></button>
+        <div class="w-px h-4 bg-slate-700 mx-1"></div>
+        <button id="btn-lb-eraser" onclick="toggleLbEraser()" class="h-7 px-2.5 rounded-lg bg-slate-800 text-slate-300 text-xs flex items-center gap-1">
           <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
           <span>ยางลบ</span>
         </button>
-        <button id="btn-lb-undo" onclick="undoLightboxCanvas()" disabled class="h-8 px-2.5 rounded-lg bg-slate-800 text-slate-300 disabled:opacity-30 text-xs flex items-center gap-1" title="ย้อนกลับ 1 ครั้ง">
+        <button id="btn-lb-undo" onclick="undoLbCanvas()" disabled class="h-7 px-2.5 rounded-lg bg-slate-800 text-slate-300 disabled:opacity-30 text-xs flex items-center gap-1" title="ย้อนกลับ">
           <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
           <span>ย้อนกลับ</span>
         </button>
-        <button onclick="resetLightboxCanvas()" class="h-8 px-2.5 rounded-lg bg-rose-500/20 text-rose-400 text-xs font-bold flex items-center gap-1" title="รีเซ็ตหมึกที่วาดใหม่">
+        <button onclick="resetLbCanvas()" class="h-7 px-2.5 rounded-lg bg-rose-500/20 text-rose-400 text-xs font-semibold flex items-center gap-1" title="รีเซ็ต/ล้างหมึก">
           <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-          <span>รีเซ็ต</span>
+          <span>รีเซ็ตหมึก</span>
         </button>
       </div>
 
-      <button onclick="closeModal('modal-shot-lightbox')" class="h-9 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold flex items-center gap-1 shrink-0">
-        <i data-lucide="x" class="w-4 h-4"></i>
-        <span>ปิด</span>
-      </button>
+      <!-- Save & Close -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="saveAndCloseShotLightbox()" class="h-9 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs flex items-center gap-1.5">
+          <i data-lucide="check" class="w-4 h-4"></i>
+          <span>บันทึกและปิด</span>
+        </button>
+      </div>
     </div>
 
-    <!-- Split Content: Left = Large Image + Drawing Canvas | Right = Editable Metadata -->
-    <div class="flex-1 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-      <!-- Left: Large Image Canvas Area (8 cols on desktop/iPad landscape) -->
-      <div class="lg:col-span-8 bg-black flex items-center justify-center p-4 overflow-hidden relative min-h-[320px]">
-        <div id="lb-canvas-wrapper" class="relative inline-flex items-center justify-center max-w-full max-h-full shadow-2xl">
-          <img id="lb-base-img" class="max-w-full max-h-[65vh] lg:max-h-[78vh] object-contain block select-none" alt="Enlarged Shot">
-          <canvas id="lb-draw-canvas" class="lightbox-draw-canvas absolute inset-0 w-full h-full z-20 cursor-crosshair"></canvas>
+    <!-- Main Split Content: Left Large Image + Drawing | Right Editable Details -->
+    <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+      <!-- Left: Large Interactive Image Canvas -->
+      <div class="flex-1 bg-black flex items-center justify-center p-4 overflow-hidden relative">
+        <div id="lb-canvas-wrapper" class="relative flex items-center justify-center max-w-full max-h-full">
+          <img id="lb-base-img" class="max-w-full max-h-[65vh] lg:max-h-[82vh] object-contain select-none rounded-lg" alt="Full Shot">
+          <canvas id="lb-draw-canvas" class="absolute inset-0 w-full h-full z-20 touch-none cursor-crosshair"></canvas>
         </div>
       </div>
 
-      <!-- Right: Editable Shot Details Panel (4 cols) -->
-      <div class="lg:col-span-4 bg-[#111827] border-t lg:border-t-0 lg:border-l border-slate-800 p-4 sm:p-5 flex flex-col justify-between overflow-y-auto gap-4">
-        <div class="space-y-4">
-          <h3 class="text-sm font-bold text-white border-b border-slate-800 pb-2">รายละเอียดข้อมูลใต้ภาพ</h3>
+      <!-- Right: Details Panel (Editable Scene, Shot, Take, Prefix, Day/Night, Status, 3 Notes) -->
+      <div class="w-full lg:w-[420px] bg-[#111827] border-t lg:border-t-0 lg:border-l border-slate-800 p-4 flex flex-col gap-3 overflow-y-auto shrink-0">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+          <h3 class="text-sm font-bold text-white flex items-center gap-1.5">
+            <i data-lucide="file-edit" class="w-4 h-4 text-amber-400"></i>
+            <span>ข้อมูลบันทึกใต้ภาพ (แก้ไขได้)</span>
+          </h3>
+        </div>
 
-          <!-- Scene & Shot Pickers -->
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-[11px] font-bold text-slate-400 mb-1">SCENE</label>
-              <button onclick="openLightboxPicker('scene')" class="w-full h-11 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm flex items-center justify-between">
-                <span id="lb-scene-display">Scene 1</span>
-                <i data-lucide="chevron-down" class="w-4 h-4"></i>
-              </button>
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-400 mb-1">SHOT</label>
-              <button onclick="openLightboxPicker('shot')" class="w-full h-11 px-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm flex items-center justify-between">
-                <span id="lb-shot-display">Shot 1</span>
-                <i data-lucide="chevron-down" class="w-4 h-4"></i>
-              </button>
-            </div>
-          </div>
-
-          <!-- Lens / Shot Size -->
+        <!-- Scene / Shot / Take Buttons -->
+        <div class="grid grid-cols-3 gap-2">
           <div>
-            <label class="block text-[11px] font-bold text-slate-400 mb-1">ขนาดภาพ / เลนส์ (LENS / SHOT SIZE)</label>
-            <input id="lb-lens-input" type="text" placeholder="เช่น MCU, 35mm, Wide..." class="w-full h-11 px-3 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs font-semibold focus:outline-none focus:border-amber-500">
+            <label class="block text-[10px] font-bold text-slate-400 mb-1">Scene</label>
+            <button id="btn-lb-scene" onclick="openPickerModalForLightbox('scene')" class="w-full h-9 px-2 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center justify-between">
+              <span>SC: 1</span>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+            </button>
           </div>
-
-          <!-- Continuity Notes -->
           <div>
-            <label class="block text-[11px] font-bold text-slate-400 mb-1">บันทึก CONTINUITY (เสื้อผ้า, พร็อพ, แอคชั่น)</label>
-            <textarea id="lb-notes-input" rows="5" placeholder="พิมพ์แก้ไขรายละเอียดความต่อเนื่อง..." class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs leading-relaxed focus:outline-none focus:border-amber-500 resize-none"></textarea>
+            <label class="block text-[10px] font-bold text-slate-400 mb-1">Shot</label>
+            <button id="btn-lb-shot" onclick="openPickerModalForLightbox('shot')" class="w-full h-9 px-2 rounded-xl bg-sky-500 text-slate-950 font-extrabold text-xs flex items-center justify-between">
+              <span>SH: 1</span>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-400 mb-1">Take</label>
+            <button id="btn-lb-take" onclick="openPickerModalForLightbox('take')" class="w-full h-9 px-2 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs flex items-center justify-between">
+              <span>TK: 1</span>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+            </button>
           </div>
         </div>
 
-        <!-- Save Changes Button -->
-        <div class="pt-3 border-t border-slate-800 flex items-center gap-2 shrink-0">
-          <button onclick="closeModal('modal-shot-lightbox')" class="flex-1 h-12 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">
-            ยกเลิก
-          </button>
-          <button onclick="saveLightboxChanges()" class="flex-[2] h-12 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-lg">
-            <i data-lucide="check" class="w-4 h-4"></i>
-            <span>บันทึกภาพและข้อมูล</span>
-          </button>
+        <!-- PREFIX (INT/EXT) & TIME (DAY/NIGHT) -->
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-400 mb-1">PREFIX</label>
+            <div class="grid grid-cols-2 gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+              <button type="button" id="btn-lb-prefix-INT" onclick="setLbPrefix('INT')" class="h-8 rounded-lg bg-amber-500 text-slate-950 font-extrabold text-xs">INT</button>
+              <button type="button" id="btn-lb-prefix-EXT" onclick="setLbPrefix('EXT')" class="h-8 rounded-lg text-slate-400 font-bold text-xs">EXT</button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-400 mb-1">DAY / NIGHT</label>
+            <div class="grid grid-cols-2 gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+              <button type="button" id="btn-lb-time-DAY" onclick="setLbTime('DAY')" class="h-8 rounded-lg bg-sky-400 text-slate-950 font-extrabold text-xs">DAY</button>
+              <button type="button" id="btn-lb-time-NIGHT" onclick="setLbTime('NIGHT')" class="h-8 rounded-lg text-slate-400 font-bold text-xs">NIGHT</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAKE STATUS & STARS -->
+        <div>
+          <label class="block text-[10px] font-bold text-slate-400 mb-1">สถานะ Take</label>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" id="btn-lb-status-CIRCLE" onclick="setLbStatus('CIRCLE')" class="lb-status-btn px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-[11px] font-bold">Circle Take</button>
+            <button type="button" id="btn-lb-status-B-NEG" onclick="setLbStatus('B-NEG')" class="lb-status-btn px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-[11px] font-bold">B-Neg</button>
+            <button type="button" id="btn-lb-status-NGA" onclick="setLbStatus('NGA')" class="lb-status-btn px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-[11px] font-bold">NGA</button>
+            <button type="button" id="btn-lb-status-NGC" onclick="setLbStatus('NGC')" class="lb-status-btn px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-[11px] font-bold">NGC</button>
+            <button type="button" id="btn-lb-status-NG" onclick="setLbStatus('NG')" class="lb-status-btn px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-[11px] font-bold">NG</button>
+          </div>
+          <div id="lb-stars-box" class="hidden mt-2 p-2 rounded-xl bg-amber-500/10 border border-amber-500/30 items-center justify-between">
+            <span class="text-[11px] font-bold text-amber-300">ดาว Circle Take:</span>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="setLbStars(1)" class="lb-star-btn px-2 py-1 rounded bg-slate-800 text-slate-400 text-[11px] font-bold">★ 1</button>
+              <button type="button" onclick="setLbStars(2)" class="lb-star-btn px-2 py-1 rounded bg-slate-800 text-slate-400 text-[11px] font-bold">★★ 2</button>
+              <button type="button" onclick="setLbStars(3)" class="lb-star-btn px-2 py-1 rounded bg-slate-800 text-slate-400 text-[11px] font-bold">★★★ 3</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[10px] font-bold text-slate-400 mb-1">ขนาดภาพ / เลนส์ (Lens / Framing)</label>
+          <input id="lb-inp-lens" type="text" placeholder="ระบุขนาดภาพ / เลนส์..." class="w-full h-9 px-3 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs focus:outline-none focus:border-amber-500">
+        </div>
+
+        <!-- 3 Separate Editable Note Boxes -->
+        <div class="space-y-2">
+          <div>
+            <label class="block text-[10px] font-bold text-amber-400 mb-0.5">ACTING</label>
+            <textarea id="lb-inp-acting" rows="2" placeholder="" class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs focus:outline-none focus:border-amber-500 resize-none"></textarea>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-sky-400 mb-0.5">เสื้อผ้า</label>
+            <textarea id="lb-inp-wardrobe" rows="2" placeholder="" class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs focus:outline-none focus:border-sky-500 resize-none"></textarea>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-emerald-400 mb-0.5">PROP / SET</label>
+            <textarea id="lb-inp-propset" rows="2" placeholder="" class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs focus:outline-none focus:border-emerald-500 resize-none"></textarea>
+          </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- 3. QUICK SCENE & SHOT PICKER MODAL (SHARED BY TAB 1 SAVE, TAB 2 CARDS, AND LIGHTBOX) -->
+  <!-- 3. QUICK SCENE, SHOT & TAKE PICKER MODAL -->
   <div id="modal-picker" class="hidden fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm items-center justify-center p-4">
     <div class="bg-[#111827] border border-slate-700 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl flex flex-col max-h-[85vh]">
       <div class="px-4 py-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
-        <h3 id="picker-modal-title" class="text-sm font-bold text-white">เลือกหมายเลข Scene / Shot</h3>
+        <h3 id="picker-modal-title" class="text-sm font-bold text-white">เลือกหมายเลข Scene / Shot / Take</h3>
         <button onclick="closeModal('modal-picker')" class="text-slate-400 hover:text-white p-1">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
 
+      <!-- Toggle 1-50 vs A-Z (Only shown for Shot) -->
       <div id="picker-shot-mode-bar" class="hidden px-4 pt-3 flex items-center gap-2">
         <button id="btn-picker-num" onclick="renderPickerGrid('num')" class="flex-1 h-9 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs">
           แบบตัวเลข (1 - 50)
@@ -803,7 +887,7 @@
       </div>
 
       <div class="p-4 border-b border-slate-800">
-        <input id="inp-scene-search" type="text" oninput="filterSceneSearch(this.value)" placeholder="พิมพ์เลข Scene, Shot, เลนส์ หรือรายละเอียดโน้ต..." class="w-full h-11 px-3.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs focus:outline-none focus:border-amber-500">
+        <input id="inp-scene-search" type="text" oninput="filterSceneSearch(this.value)" placeholder="พิมพ์เลข Scene, Shot, Take, INT/EXT, สถานะ หรือโน้ต..." class="w-full h-11 px-3.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs focus:outline-none focus:border-amber-500">
       </div>
 
       <div id="search-results-container" class="p-4 overflow-y-auto space-y-4"></div>
@@ -842,11 +926,17 @@
         drawMode: false,
         penColor: '#EF4444',
         isEraser: false,
-        lastUndoSlot: null,
-        undoDataUrl: null,
+        undoPrevUrl: null,
+        undoCurrUrl: null,
         prev: { type: null, url: null, label: '' },
         curr: { type: null, url: null, label: '' },
-        saveDraft: { scene: '1', shot: '1' }
+        saveModalScene: '1',
+        saveModalShot: '1',
+        saveModalTake: '1',
+        saveModalPrefix: 'INT',
+        saveModalTime: 'DAY',
+        saveModalStatus: '',
+        saveModalStars: 0
       },
       sheet: {
         mode: 'type',
@@ -854,21 +944,18 @@
         isEraser: false,
         undoDataUrl: null,
         redoDataUrl: null,
-        shots: [],
-        activeShotIdForMedia: null
+        shots: [], // { id, scene, shot, take, prefix, timeOfDay, status, stars, lens, acting, wardrobe, propSet, mediaType, rawMediaUrl, mediaUrl, inkStrokes: [] }
+        activeShotIdForMedia: null,
+        pickerContext: 'card', // 'card' | 'saveModal' | 'lightbox'
+        pickerTargetShotId: null,
+        pickerField: 'scene' // 'scene' | 'shot' | 'take'
       },
       lightbox: {
         shotId: null,
-        scene: '1',
-        shot: '1',
         penColor: '#EF4444',
         isEraser: false,
-        undoDataUrl: null
-      },
-      picker: {
-        context: 'card', // 'card' | 'saveModal' | 'lightbox'
-        targetShotId: null,
-        field: 'scene'
+        strokes: [],
+        undoSnapshot: null
       },
       scripts: {
         files: [],
@@ -879,19 +966,54 @@
       }
     };
 
+    // =========================================================
+    // TAP OUTSIDE TO DISMISS IPAD KEYBOARD
+    // =========================================================
+    document.addEventListener('pointerdown', (e) => {
+      const active = document.activeElement;
+      if (!active || (active.tagName !== 'INPUT' && active.tagName !== 'TEXTAREA')) {
+        return;
+      }
+      const clickedInteractive = e.target.closest('input, textarea, select, button, label');
+      if (!clickedInteractive) {
+        active.blur();
+      }
+    }, { passive: true });
+
+    // INITIALIZATION
     window.addEventListener('DOMContentLoaded', () => {
       lucide.createIcons();
       setCurrentCalendarDateTime();
-      initCompareDrawCanvases();
       initA4Canvas();
+      initCompareCanvases();
       initLightboxCanvas();
       renderShotsGrid();
-
-      window.addEventListener('resize', () => {
-        resizeCompareCanvases();
-        if (state.activeTab === 'sheet') resizeA4CanvasPreserveInk();
-      });
     });
+
+    // =========================================================
+    // STATUS BADGE HELPER
+    // =========================================================
+    function formatStatusLabel(status, stars) {
+      if (!status) return '';
+      if (status === 'CIRCLE') {
+        const sCount = Number(stars) || 0;
+        const starStr = sCount > 0 ? ' ' + '★'.repeat(sCount) : '';
+        return `Circle Take${starStr}`;
+      }
+      if (status === 'B-NEG') return 'B-Neg';
+      return status;
+    }
+
+    function getStatusBadgeClass(status) {
+      switch (status) {
+        case 'CIRCLE': return 'bg-amber-500 text-slate-950 border-amber-400';
+        case 'B-NEG': return 'bg-purple-600 text-white border-purple-400';
+        case 'NGA': return 'bg-rose-600 text-white border-rose-400';
+        case 'NGC': return 'bg-orange-600 text-white border-orange-400';
+        case 'NG': return 'bg-red-700 text-white border-red-500';
+        default: return 'bg-slate-800 text-slate-300 border-slate-700';
+      }
+    }
 
     // =========================================================
     // NAVIGATION BETWEEN 3 TABS
@@ -914,13 +1036,158 @@
         }
       });
 
-      if (tabName === 'sheet') resizeA4CanvasPreserveInk();
-      if (tabName === 'compare') resizeCompareCanvases();
+      if (tabName === 'sheet') {
+        resizeA4CanvasPreserveInk();
+      }
     }
 
     // =========================================================
-    // TAB 1: SHOT COMPARISON + DRAWING + SAVE TO TAB 2
+    // TAB 1: SHOT COMPARISON, DRAWING & SAVE TO TAB 2
     // =========================================================
+    function initCompareCanvases() {
+      ['prev', 'curr'].forEach(slot => {
+        const canvas = document.getElementById(`comp-canvas-${slot}`);
+        const ctx = canvas.getContext('2d');
+        let isDrawing = false;
+
+        const getPos = (e) => {
+          const rect = canvas.getBoundingClientRect();
+          return {
+            x: (e.clientX - rect.left) * (canvas.width / rect.width),
+            y: (e.clientY - rect.top) * (canvas.height / rect.height)
+          };
+        };
+
+        canvas.addEventListener('pointerdown', (e) => {
+          if (!state.compare.drawMode) return;
+          if (slot === 'prev') state.compare.undoPrevUrl = canvas.toDataURL();
+          else state.compare.undoCurrUrl = canvas.toDataURL();
+          document.getElementById('btn-comp-undo').disabled = false;
+
+          isDrawing = true;
+          canvas.setPointerCapture(e.pointerId);
+          const pos = getPos(e);
+          ctx.beginPath();
+          ctx.moveTo(pos.x, pos.y);
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+          if (!isDrawing || !state.compare.drawMode) return;
+          const pos = getPos(e);
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          if (state.compare.isEraser) {
+            ctx.globalCompositeOperation = 'destination-out';
+            ctx.lineWidth = 24;
+          } else {
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.strokeStyle = state.compare.penColor;
+            ctx.lineWidth = e.pressure && e.pressure > 0 ? Math.max(2, e.pressure * 5) : 3.5;
+          }
+          ctx.lineTo(pos.x, pos.y);
+          ctx.stroke();
+        });
+
+        const stop = () => {
+          if (!isDrawing) return;
+          isDrawing = false;
+          ctx.closePath();
+          ctx.globalCompositeOperation = 'source-over';
+        };
+        canvas.addEventListener('pointerup', stop);
+        canvas.addEventListener('pointercancel', stop);
+      });
+    }
+
+    function syncCompareCanvasSize(slot) {
+      const canvas = document.getElementById(`comp-canvas-${slot}`);
+      const parent = canvas.parentElement;
+      if (!parent) return;
+      const w = parent.clientWidth || 500;
+      const h = parent.clientHeight || 400;
+      if (canvas.width !== w || canvas.height !== h) {
+        const temp = canvas.width > 0 && canvas.height > 0 ? canvas.toDataURL() : null;
+        canvas.width = w;
+        canvas.height = h;
+        if (temp) {
+          const img = new Image();
+          img.onload = () => canvas.getContext('2d').drawImage(img, 0, 0);
+          img.src = temp;
+        }
+      }
+    }
+
+    function toggleCompareDrawMode() {
+      state.compare.drawMode = !state.compare.drawMode;
+      const btn = document.getElementById('btn-comp-draw');
+      const tools = document.getElementById('comp-pen-tools');
+      ['prev', 'curr'].forEach(slot => {
+        const c = document.getElementById(`comp-canvas-${slot}`);
+        if (state.compare.drawMode) {
+          c.classList.remove('hidden', 'pointer-events-none');
+          syncCompareCanvasSize(slot);
+        } else {
+          c.classList.add('pointer-events-none');
+        }
+      });
+
+      if (state.compare.drawMode) {
+        btn.classList.add('bg-amber-500', 'text-slate-950');
+        btn.classList.remove('bg-slate-800', 'text-slate-200');
+        tools.classList.remove('hidden');
+        tools.classList.add('flex');
+      } else {
+        btn.classList.remove('bg-amber-500', 'text-slate-950');
+        btn.classList.add('bg-slate-800', 'text-slate-200');
+        tools.classList.add('hidden');
+        tools.classList.remove('flex');
+      }
+    }
+
+    function setCompPenColor(color, btn) {
+      state.compare.penColor = color;
+      state.compare.isEraser = false;
+      document.getElementById('btn-comp-eraser').classList.remove('bg-amber-500', 'text-slate-950');
+      document.querySelectorAll('.comp-color-btn').forEach(b => b.classList.remove('ring-2', 'ring-white'));
+      if (btn) btn.classList.add('ring-2', 'ring-white');
+    }
+
+    function toggleCompEraser() {
+      state.compare.isEraser = !state.compare.isEraser;
+      const btn = document.getElementById('btn-comp-eraser');
+      if (state.compare.isEraser) btn.classList.add('bg-amber-500', 'text-slate-950');
+      else btn.classList.remove('bg-amber-500', 'text-slate-950');
+    }
+
+    function undoCompInk() {
+      ['prev', 'curr'].forEach(slot => {
+        const snap = slot === 'prev' ? state.compare.undoPrevUrl : state.compare.undoCurrUrl;
+        if (snap) {
+          const c = document.getElementById(`comp-canvas-${slot}`);
+          const ctx = c.getContext('2d');
+          const img = new Image();
+          img.onload = () => {
+            ctx.clearRect(0, 0, c.width, c.height);
+            ctx.drawImage(img, 0, 0);
+          };
+          img.src = snap;
+        }
+      });
+      state.compare.undoPrevUrl = null;
+      state.compare.undoCurrUrl = null;
+      document.getElementById('btn-comp-undo').disabled = true;
+    }
+
+    function clearCompInk() {
+      ['prev', 'curr'].forEach(slot => {
+        const c = document.getElementById(`comp-canvas-${slot}`);
+        if (slot === 'prev') state.compare.undoPrevUrl = c.toDataURL();
+        else state.compare.undoCurrUrl = c.toDataURL();
+        c.getContext('2d').clearRect(0, 0, c.width, c.height);
+      });
+      document.getElementById('btn-comp-undo').disabled = false;
+    }
+
     function triggerCompareInput(slot, inputType) {
       state.compare.activeSlot = slot;
       if (inputType === 'photo') document.getElementById('inp-comp-photo').click();
@@ -942,19 +1209,14 @@
       if (labelText) {
         document.getElementById(`comp-label-${slot}`).value = labelText;
       }
-      // Clear old annotation strokes when new media is loaded into slot
-      const canvas = document.getElementById(`canvas-comp-${slot}`);
-      if (canvas) canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
-
       renderCompareUI();
-      setTimeout(resizeCompareCanvases, 50);
     }
 
     function clearCompareSlot(slot) {
       state.compare[slot] = { type: null, url: null, label: '' };
       document.getElementById(`comp-label-${slot}`).value = '';
-      const canvas = document.getElementById(`canvas-comp-${slot}`);
-      if (canvas) canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+      const c = document.getElementById(`comp-canvas-${slot}`);
+      c.getContext('2d').clearRect(0, 0, c.width, c.height);
       renderCompareUI();
     }
 
@@ -967,24 +1229,6 @@
 
       document.getElementById('comp-label-prev').value = state.compare.prev.label;
       document.getElementById('comp-label-curr').value = state.compare.curr.label;
-
-      // Swap canvas drawings as well
-      const cPrev = document.getElementById('canvas-comp-prev');
-      const cCurr = document.getElementById('canvas-comp-curr');
-      const dataPrev = cPrev.toDataURL();
-      const dataCurr = cCurr.toDataURL();
-
-      cPrev.getContext('2d').clearRect(0, 0, cPrev.width, cPrev.height);
-      cCurr.getContext('2d').clearRect(0, 0, cCurr.width, cCurr.height);
-
-      const img1 = new Image();
-      img1.onload = () => cPrev.getContext('2d').drawImage(img1, 0, 0, cPrev.width, cPrev.height);
-      img1.src = dataCurr;
-
-      const img2 = new Image();
-      img2.onload = () => cCurr.getContext('2d').drawImage(img2, 0, 0, cCurr.width, cCurr.height);
-      img2.src = dataPrev;
-
       renderCompareUI();
     }
 
@@ -994,6 +1238,7 @@
         const emptyEl = document.getElementById(`${slot}-empty`);
         const imgEl = document.getElementById(`${slot}-img`);
         const vidEl = document.getElementById(`${slot}-video`);
+        const canvasEl = document.getElementById(`comp-canvas-${slot}`);
 
         if (!data.url) {
           emptyEl.classList.remove('hidden');
@@ -1006,16 +1251,19 @@
           imgEl.classList.add('hidden');
           vidEl.classList.remove('hidden');
           vidEl.src = data.url;
+          canvasEl.classList.remove('hidden');
+          setTimeout(() => syncCompareCanvasSize(slot), 50);
         } else {
           emptyEl.classList.add('hidden');
           vidEl.classList.add('hidden');
           vidEl.pause();
           imgEl.classList.remove('hidden');
           imgEl.src = data.url;
+          canvasEl.classList.remove('hidden');
+          imgEl.onload = () => syncCompareCanvasSize(slot);
         }
       });
 
-      // Overlay elements
       const baseImg = document.getElementById('ov-base-img');
       const baseVid = document.getElementById('ov-base-video');
       const topImg = document.getElementById('ov-top-img');
@@ -1046,254 +1294,6 @@
         topImg.classList.add('hidden');
         topVid.classList.add('hidden');
       }
-    }
-
-    // Tab 1 Drawing / Circling Logic
-    function toggleCompareDrawMode() {
-      state.compare.drawMode = !state.compare.drawMode;
-      const btn = document.getElementById('btn-comp-draw-toggle');
-      const tools = document.getElementById('comp-draw-tools');
-      const canvases = document.querySelectorAll('.comp-draw-canvas');
-
-      if (state.compare.drawMode) {
-        btn.classList.add('bg-amber-500', 'text-slate-950');
-        btn.classList.remove('bg-slate-800', 'text-slate-200');
-        tools.classList.remove('hidden');
-        tools.classList.add('flex');
-        canvases.forEach(c => c.classList.remove('pointer-events-none'));
-        resizeCompareCanvases();
-      } else {
-        btn.classList.remove('bg-amber-500', 'text-slate-950');
-        btn.classList.add('bg-slate-800', 'text-slate-200');
-        tools.classList.add('hidden');
-        tools.classList.remove('flex');
-        canvases.forEach(c => c.classList.add('pointer-events-none'));
-      }
-    }
-
-    function setCompPenColor(color, btn) {
-      state.compare.penColor = color;
-      state.compare.isEraser = false;
-      document.getElementById('btn-comp-eraser').classList.remove('bg-amber-500', 'text-slate-950');
-      document.querySelectorAll('.comp-color-btn').forEach(b => b.classList.remove('ring-2', 'ring-white'));
-      if (btn) btn.classList.add('ring-2', 'ring-white');
-    }
-
-    function toggleCompEraser() {
-      state.compare.isEraser = !state.compare.isEraser;
-      const btn = document.getElementById('btn-comp-eraser');
-      if (state.compare.isEraser) btn.classList.add('bg-amber-500', 'text-slate-950');
-      else btn.classList.remove('bg-amber-500', 'text-slate-950');
-    }
-
-    function resizeCompareCanvases() {
-      ['prev', 'curr'].forEach(slot => {
-        const stage = document.getElementById(`stage-${slot}`);
-        const canvas = document.getElementById(`canvas-comp-${slot}`);
-        if (!stage || !canvas) return;
-        const w = stage.clientWidth;
-        const h = stage.clientHeight;
-        if (w === 0 || h === 0 || (canvas.width === w && canvas.height === h)) return;
-
-        const saved = canvas.width > 0 ? canvas.toDataURL() : null;
-        canvas.width = w;
-        canvas.height = h;
-        if (saved) {
-          const img = new Image();
-          img.onload = () => canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-          img.src = saved;
-        }
-      });
-    }
-
-    function initCompareDrawCanvases() {
-      ['prev', 'curr'].forEach(slot => {
-        const canvas = document.getElementById(`canvas-comp-${slot}`);
-        const ctx = canvas.getContext('2d');
-        let drawing = false;
-
-        const getPos = (e) => {
-          const rect = canvas.getBoundingClientRect();
-          return {
-            x: (e.clientX - rect.left) * (canvas.width / rect.width),
-            y: (e.clientY - rect.top) * (canvas.height / rect.height)
-          };
-        };
-
-        canvas.addEventListener('pointerdown', (e) => {
-          if (!state.compare.drawMode) return;
-          state.compare.lastUndoSlot = slot;
-          state.compare.undoDataUrl = canvas.toDataURL();
-          document.getElementById('btn-comp-undo').disabled = false;
-
-          drawing = true;
-          canvas.setPointerCapture(e.pointerId);
-          const pos = getPos(e);
-          ctx.beginPath();
-          ctx.moveTo(pos.x, pos.y);
-        });
-
-        canvas.addEventListener('pointermove', (e) => {
-          if (!drawing || !state.compare.drawMode) return;
-          const pos = getPos(e);
-          ctx.lineCap = 'round';
-          ctx.lineJoin = 'round';
-          if (state.compare.isEraser) {
-            ctx.globalCompositeOperation = 'destination-out';
-            ctx.lineWidth = 22;
-          } else {
-            ctx.globalCompositeOperation = 'source-over';
-            ctx.strokeStyle = state.compare.penColor;
-            ctx.lineWidth = 3.5;
-          }
-          ctx.lineTo(pos.x, pos.y);
-          ctx.stroke();
-        });
-
-        const stop = () => {
-          if (!drawing) return;
-          drawing = false;
-          ctx.closePath();
-          ctx.globalCompositeOperation = 'source-over';
-        };
-        canvas.addEventListener('pointerup', stop);
-        canvas.addEventListener('pointercancel', stop);
-      });
-    }
-
-    function undoCompareDraw() {
-      if (!state.compare.lastUndoSlot || !state.compare.undoDataUrl) return;
-      const canvas = document.getElementById(`canvas-comp-${state.compare.lastUndoSlot}`);
-      const ctx = canvas.getContext('2d');
-      const img = new Image();
-      img.onload = () => {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0);
-      };
-      img.src = state.compare.undoDataUrl;
-      state.compare.undoDataUrl = null;
-      document.getElementById('btn-comp-undo').disabled = true;
-    }
-
-    function clearCompareDrawings() {
-      ['prev', 'curr'].forEach(slot => {
-        const canvas = document.getElementById(`canvas-comp-${slot}`);
-        canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
-      });
-      state.compare.undoDataUrl = null;
-      document.getElementById('btn-comp-undo').disabled = true;
-    }
-
-    // Save Current Shot (Slot 2) + Annotations directly into Tab 2
-    function openSaveCompareToTab2Modal() {
-      if (!state.compare.curr.url) {
-        alert('กรุณาถ่ายภาพหรือเลือกรูป/วิดีโอในช่อง "2. ฉากปัจจุบัน" ก่อนบันทึก');
-        return;
-      }
-      const nextScene = state.sheet.shots.length > 0 ? state.sheet.shots[state.sheet.shots.length - 1].scene : '1';
-      state.compare.saveDraft.scene = nextScene;
-      state.compare.saveDraft.shot = String(state.sheet.shots.length + 1);
-
-      document.getElementById('save-modal-scene-val').textContent = `Scene ${state.compare.saveDraft.scene}`;
-      document.getElementById('save-modal-shot-val').textContent = `Shot ${state.compare.saveDraft.shot}`;
-      document.getElementById('save-modal-lens').value = '';
-      document.getElementById('save-modal-notes').value = document.getElementById('comp-label-curr').value || '';
-
-      openModal('modal-save-to-tab2');
-    }
-
-    function openSaveModalPicker(field) {
-      state.picker.context = 'saveModal';
-      state.picker.field = field;
-      const title = document.getElementById('picker-modal-title');
-      const modeBar = document.getElementById('picker-shot-mode-bar');
-
-      if (field === 'scene') {
-        title.textContent = 'เลือกหมายเลข Scene (1 - 50)';
-        modeBar.classList.add('hidden');
-        renderPickerGrid('num');
-      } else {
-        title.textContent = 'เลือกหมายเลข Shot';
-        modeBar.classList.remove('hidden');
-        renderPickerGrid('num');
-      }
-      openModal('modal-picker');
-    }
-
-    function confirmSaveCompareToTab2() {
-      const stage = document.getElementById('stage-curr');
-      const inkCanvas = document.getElementById('canvas-comp-curr');
-      const lensVal = document.getElementById('save-modal-lens').value.trim();
-      const notesVal = document.getElementById('save-modal-notes').value.trim();
-
-      let finalMediaType = state.compare.curr.type;
-      let finalMediaUrl = state.compare.curr.url;
-
-      // Composite the image (or current video frame) + any drawn circles/marks into a crisp DataURL image
-      const outCanvas = document.createElement('canvas');
-      const stageW = stage.clientWidth || 800;
-      const stageH = stage.clientHeight || 600;
-      outCanvas.width = stageW * 2;
-      outCanvas.height = stageH * 2;
-      const ctx = outCanvas.getContext('2d');
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(0, 0, outCanvas.width, outCanvas.height);
-
-      if (state.compare.curr.type === 'image') {
-        const imgEl = document.getElementById('curr-img');
-        if (imgEl && imgEl.naturalWidth > 0) {
-          const scale = Math.min(outCanvas.width / imgEl.naturalWidth, outCanvas.height / imgEl.naturalHeight);
-          const drawW = imgEl.naturalWidth * scale;
-          const drawH = imgEl.naturalHeight * scale;
-          const offsetX = (outCanvas.width - drawW) / 2;
-          const offsetY = (outCanvas.height - drawH) / 2;
-          ctx.drawImage(imgEl, offsetX, offsetY, drawW, drawH);
-        }
-        if (inkCanvas && inkCanvas.width > 0) {
-          ctx.drawImage(inkCanvas, 0, 0, outCanvas.width, outCanvas.height);
-        }
-        finalMediaType = 'image';
-        finalMediaUrl = outCanvas.toDataURL('image/jpeg', 0.92);
-      } else if (state.compare.curr.type === 'video') {
-        // Check if user drew ink on top of video; if so capture frame + ink as annotated snapshot, else keep video
-        const inkData = inkCanvas.getContext('2d').getImageData(0, 0, inkCanvas.width || 1, inkCanvas.height || 1).data;
-        let hasInk = false;
-        for (let i = 3; i < inkData.length; i += 4) {
-          if (inkData[i] > 0) { hasInk = true; break; }
-        }
-        if (hasInk) {
-          const vidEl = document.getElementById('curr-video');
-          if (vidEl && vidEl.videoWidth > 0) {
-            const scale = Math.min(outCanvas.width / vidEl.videoWidth, outCanvas.height / vidEl.videoHeight);
-            const drawW = vidEl.videoWidth * scale;
-            const drawH = vidEl.videoHeight * scale;
-            const offsetX = (outCanvas.width - drawW) / 2;
-            const offsetY = (outCanvas.height - drawH) / 2;
-            ctx.drawImage(vidEl, offsetX, offsetY, drawW, drawH);
-          }
-          ctx.drawImage(inkCanvas, 0, 0, outCanvas.width, outCanvas.height);
-          finalMediaType = 'image';
-          finalMediaUrl = outCanvas.toDataURL('image/jpeg', 0.92);
-        }
-      }
-
-      const newShot = {
-        id: 'shot_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        scene: state.compare.saveDraft.scene,
-        shot: state.compare.saveDraft.shot,
-        lens: lensVal,
-        notes: notesVal,
-        mediaType: finalMediaType,
-        mediaUrl: finalMediaUrl
-      };
-
-      state.sheet.shots.push(newShot);
-      renderShotsGrid();
-      closeModal('modal-save-to-tab2');
-
-      // Switch to Tab 2 and highlight the newly saved card
-      switchMainTab('sheet');
-      setTimeout(() => jumpToShotCard(newShot.id), 120);
     }
 
     function toggleOverlayMode() {
@@ -1328,6 +1328,186 @@
       document.getElementById('ov-top-video').style.opacity = opacity;
     }
 
+    // SAVE CURRENT SHOT + MARKINGS FROM TAB 1 TO TAB 2
+    function openSaveCompareToTab2Modal() {
+      if (!state.compare.curr.url) {
+        alert('กรุณาถ่ายภาพหรือเลือกไฟล์ในช่อง "2. ฉากปัจจุบัน" ก่อนบันทึกครับ');
+        return;
+      }
+      const lastShot = state.sheet.shots[state.sheet.shots.length - 1];
+      state.compare.saveModalScene = lastShot ? lastShot.scene : '1';
+      state.compare.saveModalShot = String(state.sheet.shots.length + 1);
+      state.compare.saveModalTake = '1';
+      state.compare.saveModalPrefix = lastShot ? (lastShot.prefix || 'INT') : 'INT';
+      state.compare.saveModalTime = lastShot ? (lastShot.timeOfDay || 'DAY') : 'DAY';
+      state.compare.saveModalStatus = '';
+      state.compare.saveModalStars = 0;
+
+      document.getElementById('btn-save-modal-scene').querySelector('span').textContent = `SC: ${state.compare.saveModalScene}`;
+      document.getElementById('btn-save-modal-shot').querySelector('span').textContent = `SH: ${state.compare.saveModalShot}`;
+      document.getElementById('btn-save-modal-take').querySelector('span').textContent = `TK: ${state.compare.saveModalTake}`;
+      setSaveModalPrefix(state.compare.saveModalPrefix);
+      setSaveModalTime(state.compare.saveModalTime);
+      updateSaveModalStatusUI();
+
+      document.getElementById('inp-save-modal-lens').value = '';
+      document.getElementById('inp-save-modal-acting').value = '';
+      document.getElementById('inp-save-modal-wardrobe').value = '';
+      document.getElementById('inp-save-modal-propset').value = '';
+      openModal('modal-save-to-tab2');
+    }
+
+    function setSaveModalPrefix(val) {
+      state.compare.saveModalPrefix = val;
+      ['INT', 'EXT'].forEach(p => {
+        const btn = document.getElementById(`btn-save-prefix-${p}`);
+        if (p === val) {
+          btn.classList.add('bg-amber-500', 'text-slate-950', 'font-extrabold');
+          btn.classList.remove('text-slate-400', 'font-bold');
+        } else {
+          btn.classList.remove('bg-amber-500', 'text-slate-950', 'font-extrabold');
+          btn.classList.add('text-slate-400', 'font-bold');
+        }
+      });
+    }
+
+    function setSaveModalTime(val) {
+      state.compare.saveModalTime = val;
+      ['DAY', 'NIGHT'].forEach(t => {
+        const btn = document.getElementById(`btn-save-time-${t}`);
+        if (t === val) {
+          btn.classList.add(t === 'DAY' ? 'bg-sky-400' : 'bg-indigo-500', t === 'DAY' ? 'text-slate-950' : 'text-white', 'font-extrabold');
+          btn.classList.remove('text-slate-400', 'font-bold');
+        } else {
+          btn.classList.remove('bg-sky-400', 'bg-indigo-500', 'text-slate-950', 'text-white', 'font-extrabold');
+          btn.classList.add('text-slate-400', 'font-bold');
+        }
+      });
+    }
+
+    function setSaveModalStatus(status) {
+      if (state.compare.saveModalStatus === status) {
+        state.compare.saveModalStatus = '';
+        state.compare.saveModalStars = 0;
+      } else {
+        state.compare.saveModalStatus = status;
+        if (status !== 'CIRCLE') state.compare.saveModalStars = 0;
+      }
+      updateSaveModalStatusUI();
+    }
+
+    function setSaveModalStars(stars) {
+      state.compare.saveModalStars = stars;
+      updateSaveModalStatusUI();
+    }
+
+    function updateSaveModalStatusUI() {
+      const st = state.compare.saveModalStatus;
+      ['CIRCLE', 'B-NEG', 'NGA', 'NGC', 'NG'].forEach(key => {
+        const btn = document.getElementById(`btn-save-status-${key}`);
+        if (!btn) return;
+        if (st === key) {
+          btn.className = `save-status-btn px-2.5 py-1.5 rounded-lg border text-xs font-extrabold ${getStatusBadgeClass(key)}`;
+        } else {
+          btn.className = 'save-status-btn px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold';
+        }
+      });
+
+      const starBox = document.getElementById('save-modal-stars-box');
+      if (st === 'CIRCLE') {
+        starBox.classList.remove('hidden');
+        starBox.classList.add('flex');
+        document.querySelectorAll('.save-star-btn').forEach((b, idx) => {
+          if (idx + 1 === state.compare.saveModalStars) {
+            b.classList.add('bg-amber-500', 'text-slate-950');
+            b.classList.remove('bg-slate-800', 'text-slate-400');
+          } else {
+            b.classList.remove('bg-amber-500', 'text-slate-950');
+            b.classList.add('bg-slate-800', 'text-slate-400');
+          }
+        });
+      } else {
+        starBox.classList.add('hidden');
+        starBox.classList.remove('flex');
+      }
+    }
+
+    function confirmSaveCompareToTab2() {
+      const lens = document.getElementById('inp-save-modal-lens').value;
+      const acting = document.getElementById('inp-save-modal-acting').value;
+      const wardrobe = document.getElementById('inp-save-modal-wardrobe').value;
+      const propSet = document.getElementById('inp-save-modal-propset').value;
+      const inkCanvas = document.getElementById('comp-canvas-curr');
+
+      const basePayload = {
+        scene: state.compare.saveModalScene,
+        shot: state.compare.saveModalShot,
+        take: state.compare.saveModalTake,
+        prefix: state.compare.saveModalPrefix,
+        timeOfDay: state.compare.saveModalTime,
+        status: state.compare.saveModalStatus,
+        stars: state.compare.saveModalStars,
+        lens,
+        acting,
+        wardrobe,
+        propSet,
+        inkStrokes: []
+      };
+
+      if (state.compare.curr.type === 'image') {
+        const imgEl = document.getElementById('curr-img');
+        const natW = imgEl.naturalWidth || 1280;
+        const natH = imgEl.naturalHeight || 720;
+
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = natW;
+        outCanvas.height = natH;
+        const ctx = outCanvas.getContext('2d');
+        ctx.drawImage(imgEl, 0, 0, natW, natH);
+
+        const imgRect = imgEl.getBoundingClientRect();
+        const canvasRect = inkCanvas.getBoundingClientRect();
+        if (imgRect.width > 0 && imgRect.height > 0 && canvasRect.width > 0) {
+          const sx = ((imgRect.left - canvasRect.left) / canvasRect.width) * inkCanvas.width;
+          const sy = ((imgRect.top - canvasRect.top) / canvasRect.height) * inkCanvas.height;
+          const sw = (imgRect.width / canvasRect.width) * inkCanvas.width;
+          const sh = (imgRect.height / canvasRect.height) * inkCanvas.height;
+          ctx.drawImage(inkCanvas, sx, sy, sw, sh, 0, 0, natW, natH);
+        }
+
+        const mergedUrl = outCanvas.toDataURL('image/jpeg', 0.92);
+        pushShotToTab2({
+          ...basePayload,
+          mediaType: 'image',
+          rawMediaUrl: mergedUrl,
+          mediaUrl: mergedUrl
+        });
+      } else {
+        pushShotToTab2({
+          ...basePayload,
+          mediaType: 'video',
+          rawMediaUrl: state.compare.curr.url,
+          mediaUrl: state.compare.curr.url
+        });
+      }
+
+      closeModal('modal-save-to-tab2');
+      switchMainTab('sheet');
+    }
+
+    function pushShotToTab2(shotData) {
+      const newShot = {
+        id: 'shot_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        ...shotData
+      };
+      state.sheet.shots.push(newShot);
+      renderShotsGrid();
+      setTimeout(() => {
+        resizeA4CanvasPreserveInk();
+        jumpToShotCard(newShot.id);
+      }, 80);
+    }
+
     function openPullFromTab2Modal(targetSlot) {
       state.compare.activeSlot = targetSlot;
       const listEl = document.getElementById('pull-tab2-list');
@@ -1336,21 +1516,24 @@
       if (shotsWithMedia.length === 0) {
         listEl.innerHTML = `<div class="col-span-full text-center py-8 text-slate-400 text-xs">ยังไม่มีรูปภาพหรือวิดีโอที่แนบไว้ในช่อง Shot ของ Tab 2</div>`;
       } else {
-        listEl.innerHTML = shotsWithMedia.map(s => `
-          <div onclick="selectTab2MediaForCompare('${s.id}')" class="cursor-pointer bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-amber-500 rounded-xl p-2.5 flex items-center gap-3 transition">
-            <div class="w-16 h-16 rounded-lg bg-black overflow-hidden shrink-0 flex items-center justify-center">
-              ${s.mediaType === 'video'
-                ? `<video src="${s.mediaUrl}" class="w-full h-full object-cover" muted></video>`
-                : `<img src="${s.mediaUrl}" class="w-full h-full object-cover">`
-              }
+        listEl.innerHTML = shotsWithMedia.map(s => {
+          const stText = formatStatusLabel(s.status, s.stars);
+          return `
+            <div onclick="selectTab2MediaForCompare('${s.id}')" class="cursor-pointer bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-amber-500 rounded-xl p-2.5 flex items-center gap-3 transition">
+              <div class="w-16 h-16 rounded-lg bg-black overflow-hidden shrink-0 flex items-center justify-center">
+                ${s.mediaType === 'video'
+                  ? `<video src="${s.mediaUrl}" class="w-full h-full object-cover" muted></video>`
+                  : `<img src="${s.mediaUrl}" class="w-full h-full object-cover">`
+                }
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-bold text-amber-400">${s.prefix || 'INT'} • Sc ${s.scene || '-'} / Sh ${s.shot || '-'} / Tk ${s.take || '1'}</div>
+                <div class="text-[10px] text-slate-400 mt-0.5">${s.timeOfDay || 'DAY'} ${stText ? `• <span class="text-amber-300 font-bold">${stText}</span>` : ''}</div>
+                <div class="text-[11px] text-slate-300 truncate mt-0.5">${s.acting || s.wardrobe || s.propSet || 'ไม่มีหมายเหตุ'}</div>
+              </div>
             </div>
-            <div class="min-w-0 flex-1">
-              <div class="text-xs font-bold text-amber-400">Scene ${s.scene || '-'} / Shot ${s.shot || '-'}</div>
-              <div class="text-[11px] text-slate-300 truncate mt-0.5">${s.notes || 'ไม่มีหมายเหตุ'}</div>
-              <div class="text-[10px] text-slate-500 mt-1 uppercase">${s.mediaType}</div>
-            </div>
-          </div>
-        `).join('');
+          `;
+        }).join('');
       }
       openModal('modal-pull-tab2');
     }
@@ -1358,7 +1541,7 @@
     function selectTab2MediaForCompare(shotId) {
       const shot = state.sheet.shots.find(s => s.id === shotId);
       if (shot && shot.mediaUrl) {
-        const label = `Sc ${shot.scene || '-'} / Sh ${shot.shot || '-'}`;
+        const label = `${shot.prefix || 'INT'} Sc ${shot.scene || '-'} / Sh ${shot.shot || '-'} / Tk ${shot.take || '1'}`;
         setCompareSlotMedia(state.compare.activeSlot, shot.mediaType, shot.mediaUrl, label);
       }
       closeModal('modal-pull-tab2');
@@ -1366,7 +1549,7 @@
 
 
     // =========================================================
-    // TAB 2: A4 CONTINUITY SHEET, DRAWING & FULLSCREEN LIGHTBOX
+    // TAB 2: A4 CONTINUITY SHEET, DRAWING & PDF
     // =========================================================
     function setCurrentCalendarDateTime() {
       const now = new Date();
@@ -1409,9 +1592,11 @@
 
       const getCoords = (e) => {
         const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
         return {
-          x: (e.clientX - rect.left) * (canvas.width / rect.width),
-          y: (e.clientY - rect.top) * (canvas.height / rect.height)
+          x: (e.clientX - rect.left) * scaleX,
+          y: (e.clientY - rect.top) * scaleY
         };
       };
 
@@ -1535,15 +1720,24 @@
 
     // SHOT CARDS MANAGEMENT
     function addShotCard() {
-      const nextScene = state.sheet.shots.length > 0 ? state.sheet.shots[state.sheet.shots.length - 1].scene : '1';
+      const last = state.sheet.shots.length > 0 ? state.sheet.shots[state.sheet.shots.length - 1] : null;
       const newShot = {
         id: 'shot_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        scene: nextScene,
+        scene: last ? last.scene : '1',
         shot: String(state.sheet.shots.length + 1),
+        take: '1',
+        prefix: last ? (last.prefix || 'INT') : 'INT',
+        timeOfDay: last ? (last.timeOfDay || 'DAY') : 'DAY',
+        status: '',
+        stars: 0,
         lens: '',
-        notes: '',
+        acting: '',
+        wardrobe: '',
+        propSet: '',
         mediaType: null,
-        mediaUrl: null
+        rawMediaUrl: null,
+        mediaUrl: null,
+        inkStrokes: []
       };
       state.sheet.shots.push(newShot);
       renderShotsGrid();
@@ -1561,6 +1755,41 @@
       if (s) s[field] = value;
     }
 
+    function toggleShotPrefix(id, val) {
+      const s = state.sheet.shots.find(item => item.id === id);
+      if (!s) return;
+      s.prefix = val;
+      renderShotsGrid();
+    }
+
+    function toggleShotTime(id, val) {
+      const s = state.sheet.shots.find(item => item.id === id);
+      if (!s) return;
+      s.timeOfDay = val;
+      renderShotsGrid();
+    }
+
+    function setShotStatus(id, status) {
+      const s = state.sheet.shots.find(item => item.id === id);
+      if (!s) return;
+      if (s.status === status) {
+        s.status = '';
+        s.stars = 0;
+      } else {
+        s.status = status;
+        if (status !== 'CIRCLE') s.stars = 0;
+      }
+      renderShotsGrid();
+      setTimeout(resizeA4CanvasPreserveInk, 50);
+    }
+
+    function setShotStars(id, starCount) {
+      const s = state.sheet.shots.find(item => item.id === id);
+      if (!s) return;
+      s.stars = starCount;
+      renderShotsGrid();
+    }
+
     function triggerShotCardMedia(shotId, mode) {
       state.sheet.activeShotIdForMedia = shotId;
       if (mode === 'photo') document.getElementById('inp-shot-photo').click();
@@ -1573,7 +1802,10 @@
       if (!file || !state.sheet.activeShotIdForMedia) return;
       const shot = state.sheet.shots.find(s => s.id === state.sheet.activeShotIdForMedia);
       if (shot) {
-        shot.mediaUrl = URL.createObjectURL(file);
+        const url = URL.createObjectURL(file);
+        shot.rawMediaUrl = url;
+        shot.mediaUrl = url;
+        shot.inkStrokes = [];
         shot.mediaType = file.type.startsWith('video/') ? 'video' : 'image';
         renderShotsGrid();
         setTimeout(resizeA4CanvasPreserveInk, 50);
@@ -1584,7 +1816,7 @@
     function sendShotMediaToCompare(shotId, targetSlot) {
       const shot = state.sheet.shots.find(s => s.id === shotId);
       if (!shot || !shot.mediaUrl) return;
-      const label = `Sc ${shot.scene || '-'} / Sh ${shot.shot || '-'}`;
+      const label = `${shot.prefix || 'INT'} Sc ${shot.scene || '-'} / Sh ${shot.shot || '-'} / Tk ${shot.take || '1'}`;
       setCompareSlotMedia(targetSlot, shot.mediaType, shot.mediaUrl, label);
       switchMainTab('compare');
     }
@@ -1605,59 +1837,105 @@
       empty.classList.add('hidden');
       grid.classList.remove('hidden');
 
-      grid.innerHTML = state.sheet.shots.map(s => `
+      grid.innerHTML = state.sheet.shots.map(s => {
+        const prefix = s.prefix || 'INT';
+        const timeOfDay = s.timeOfDay || 'DAY';
+        const status = s.status || '';
+        const stars = Number(s.stars) || 0;
+
+        return `
         <div id="card_${s.id}" class="border-2 border-slate-800 bg-white flex flex-col overflow-hidden transition-all">
-          <!-- Card Header: Quick Scene & Shot Pickers -->
-          <div class="bg-slate-900 text-white px-2.5 py-1.5 flex items-center justify-between gap-1.5">
-            <div class="flex items-center gap-1.5">
-              <button onclick="openCardPickerModal('${s.id}', 'scene')" class="px-2 py-1 rounded bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center gap-1 hover:bg-amber-400">
+          <!-- Card Header: SC, SH, TAKE + Delete -->
+          <div class="bg-slate-900 text-white px-2 py-1.5 flex items-center justify-between gap-1">
+            <div class="flex items-center gap-1 flex-wrap">
+              <button onclick="openPickerModal('${s.id}', 'scene')" class="px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 font-extrabold text-[11px] flex items-center gap-0.5 hover:bg-amber-400">
                 <span>SC: ${s.scene || '?'}</span>
                 <i data-lucide="chevron-down" class="w-3 h-3"></i>
               </button>
-              <button onclick="openCardPickerModal('${s.id}', 'shot')" class="px-2 py-1 rounded bg-sky-500 text-slate-950 font-extrabold text-xs flex items-center gap-1 hover:bg-sky-400">
+              <button onclick="openPickerModal('${s.id}', 'shot')" class="px-1.5 py-0.5 rounded bg-sky-500 text-slate-950 font-extrabold text-[11px] flex items-center gap-0.5 hover:bg-sky-400">
                 <span>SH: ${s.shot || '?'}</span>
                 <i data-lucide="chevron-down" class="w-3 h-3"></i>
               </button>
+              <button onclick="openPickerModal('${s.id}', 'take')" class="px-1.5 py-0.5 rounded bg-emerald-500 text-slate-950 font-extrabold text-[11px] flex items-center gap-0.5 hover:bg-emerald-400">
+                <span>TK: ${s.take || '1'}</span>
+                <i data-lucide="chevron-down" class="w-3 h-3"></i>
+              </button>
             </div>
-            <button onclick="removeShotCard('${s.id}')" class="text-slate-400 hover:text-rose-400 p-1" title="ลบช่องนี้">
+            <button onclick="removeShotCard('${s.id}')" class="text-slate-400 hover:text-rose-400 p-0.5 shrink-0" title="ลบช่องนี้">
               <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
             </button>
           </div>
 
-          <!-- Media Box (Clicking Image opens Fullscreen Lightbox Editor!) -->
-          <div class="bg-slate-100 border-b border-slate-300 relative min-h-[155px] flex flex-col items-center justify-center p-2">
+          <!-- Sub-header: PREFIX (INT/EXT) & TIME (DAY/NIGHT) -->
+          <div class="bg-slate-800 px-2 py-1 border-b border-slate-700 flex items-center justify-between gap-1">
+            <div class="flex items-center gap-1">
+              <button onclick="toggleShotPrefix('${s.id}', 'INT')" class="px-2 py-0.5 rounded text-[10px] font-extrabold transition ${prefix === 'INT' ? 'bg-amber-400 text-slate-950' : 'bg-slate-700 text-slate-300'}">INT</button>
+              <button onclick="toggleShotPrefix('${s.id}', 'EXT')" class="px-2 py-0.5 rounded text-[10px] font-extrabold transition ${prefix === 'EXT' ? 'bg-amber-400 text-slate-950' : 'bg-slate-700 text-slate-300'}">EXT</button>
+            </div>
+            <div class="flex items-center gap-1">
+              <button onclick="toggleShotTime('${s.id}', 'DAY')" class="px-2 py-0.5 rounded text-[10px] font-extrabold transition ${timeOfDay === 'DAY' ? 'bg-sky-400 text-slate-950' : 'bg-slate-700 text-slate-300'}">DAY</button>
+              <button onclick="toggleShotTime('${s.id}', 'NIGHT')" class="px-2 py-0.5 rounded text-[10px] font-extrabold transition ${timeOfDay === 'NIGHT' ? 'bg-indigo-500 text-white' : 'bg-slate-700 text-slate-300'}">NIGHT</button>
+            </div>
+          </div>
+
+          <!-- Take Status Bar: Circle Take (with 3 stars), B-Neg, NGA, NGC, NG -->
+          <div class="bg-slate-100 px-2 py-1.5 border-b border-slate-300 flex flex-col gap-1">
+            <div class="flex items-center flex-wrap gap-1">
+              <button onclick="setShotStatus('${s.id}', 'CIRCLE')" class="px-1.5 py-0.5 rounded text-[10px] font-extrabold border transition ${status === 'CIRCLE' ? 'bg-amber-500 text-slate-950 border-amber-600' : 'bg-white text-slate-700 border-slate-300'}">Circle take</button>
+              <button onclick="setShotStatus('${s.id}', 'B-NEG')" class="px-1.5 py-0.5 rounded text-[10px] font-extrabold border transition ${status === 'B-NEG' ? 'bg-purple-600 text-white border-purple-700' : 'bg-white text-slate-700 border-slate-300'}">B-Neg</button>
+              <button onclick="setShotStatus('${s.id}', 'NGA')" class="px-1.5 py-0.5 rounded text-[10px] font-extrabold border transition ${status === 'NGA' ? 'bg-rose-600 text-white border-rose-700' : 'bg-white text-slate-700 border-slate-300'}">NGA</button>
+              <button onclick="setShotStatus('${s.id}', 'NGC')" class="px-1.5 py-0.5 rounded text-[10px] font-extrabold border transition ${status === 'NGC' ? 'bg-orange-600 text-white border-orange-700' : 'bg-white text-slate-700 border-slate-300'}">NGC</button>
+              <button onclick="setShotStatus('${s.id}', 'NG')" class="px-1.5 py-0.5 rounded text-[10px] font-extrabold border transition ${status === 'NG' ? 'bg-red-700 text-white border-red-800' : 'bg-white text-slate-700 border-slate-300'}">NG</button>
+            </div>
+
+            ${status === 'CIRCLE' ? `
+              <div class="flex items-center justify-between bg-amber-100 border border-amber-300 rounded px-2 py-0.5">
+                <span class="text-[10px] font-bold text-amber-900">ระดับดาว:</span>
+                <div class="flex items-center gap-1">
+                  ${[1, 2, 3].map(num => `
+                    <button onclick="setShotStars('${s.id}', ${num})" class="px-1.5 py-0.2 rounded text-[11px] font-extrabold transition ${stars >= num ? 'bg-amber-500 text-slate-950' : 'bg-white text-slate-400 border border-slate-300'}">
+                      ★${num}
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- Media Box (Tap Image to Expand Full Screen & Edit) -->
+          <div class="bg-slate-100 border-b border-slate-300 relative min-h-[140px] flex flex-col items-center justify-center p-2">
             ${s.mediaUrl ? `
-              <div onclick="${s.mediaType === 'image' ? `openShotLightbox('${s.id}')` : ''}" class="${s.mediaType === 'image' ? 'cursor-pointer group' : ''} w-full h-36 bg-black rounded overflow-hidden flex items-center justify-center relative">
+              <div onclick="${s.mediaType === 'image' ? `openShotLightbox('${s.id}')` : ''}" class="w-full h-32 bg-black rounded overflow-hidden flex items-center justify-center relative group ${s.mediaType === 'image' ? 'cursor-pointer' : ''}">
                 ${s.mediaType === 'video'
                   ? `<video id="vid_${s.id}" src="${s.mediaUrl}" class="max-w-full max-h-full object-contain" controls playsinline></video>`
-                  : `<img id="img_${s.id}" src="${s.mediaUrl}" class="max-w-full max-h-full object-contain group-hover:scale-[1.02] transition">
-                     <span class="absolute bottom-1.5 right-1.5 bg-black/75 text-amber-400 text-[10px] font-bold px-2 py-0.5 rounded flex items-center gap-1 opacity-90 group-hover:opacity-100">
-                       <i data-lucide="maximize-2" class="w-3 h-3"></i> ขยาย / วาดเขียน
-                     </span>`
+                  : `<img id="img_${s.id}" src="${s.mediaUrl}" class="max-w-full max-h-full object-contain">
+                     <div class="absolute bottom-1 right-1 bg-slate-900/85 text-amber-400 text-[9px] font-bold px-1.5 py-0.5 rounded flex items-center gap-1 border border-amber-500/40">
+                       <i data-lucide="maximize-2" class="w-2.5 h-2.5"></i> ขยาย / เขียน
+                     </div>`
                 }
               </div>
               <div class="w-full grid grid-cols-3 gap-1 mt-1.5">
-                <button onclick="sendShotMediaToCompare('${s.id}', 'prev')" class="py-1 px-1.5 rounded bg-sky-600 text-white text-[10px] font-bold hover:bg-sky-500 truncate">
+                <button onclick="sendShotMediaToCompare('${s.id}', 'prev')" class="py-1 px-1 rounded bg-sky-600 text-white text-[10px] font-bold hover:bg-sky-500 truncate">
                   เทียบ: ก่อนหน้า
                 </button>
-                <button onclick="sendShotMediaToCompare('${s.id}', 'curr')" class="py-1 px-1.5 rounded bg-emerald-600 text-white text-[10px] font-bold hover:bg-emerald-500 truncate">
+                <button onclick="sendShotMediaToCompare('${s.id}', 'curr')" class="py-1 px-1 rounded bg-emerald-600 text-white text-[10px] font-bold hover:bg-emerald-500 truncate">
                   เทียบ: ปัจจุบัน
                 </button>
-                <button onclick="triggerShotCardMedia('${s.id}', 'file')" class="py-1 px-1.5 rounded bg-slate-700 text-white text-[10px] font-bold hover:bg-slate-600 truncate">
+                <button onclick="triggerShotCardMedia('${s.id}', 'file')" class="py-1 px-1 rounded bg-slate-700 text-white text-[10px] font-bold hover:bg-slate-600 truncate">
                   เปลี่ยนสื่อ
                 </button>
               </div>
             ` : `
-              <div class="text-center py-2">
-                <p class="text-[11px] text-slate-500 font-semibold mb-2">แนบภาพหรือวิดีโออ้างอิง Shot</p>
-                <div class="flex items-center justify-center gap-1.5">
-                  <button onclick="triggerShotCardMedia('${s.id}', 'photo')" class="px-2.5 py-1.5 rounded bg-slate-800 text-white text-[10px] font-bold flex items-center gap-1">
+              <div class="text-center py-1.5">
+                <p class="text-[10px] text-slate-500 font-semibold mb-1.5">แนบภาพหรือวิดีโออ้างอิง Shot</p>
+                <div class="flex items-center justify-center gap-1 flex-wrap">
+                  <button onclick="triggerShotCardMedia('${s.id}', 'photo')" class="px-2 py-1 rounded bg-slate-800 text-white text-[10px] font-bold flex items-center gap-1">
                     <i data-lucide="camera" class="w-3 h-3 text-amber-400"></i> ถ่ายภาพ
                   </button>
-                  <button onclick="triggerShotCardMedia('${s.id}', 'video')" class="px-2.5 py-1.5 rounded bg-slate-800 text-white text-[10px] font-bold flex items-center gap-1">
+                  <button onclick="triggerShotCardMedia('${s.id}', 'video')" class="px-2 py-1 rounded bg-slate-800 text-white text-[10px] font-bold flex items-center gap-1">
                     <i data-lucide="video" class="w-3 h-3 text-rose-400"></i> ถ่ายวิดีโอ
                   </button>
-                  <button onclick="triggerShotCardMedia('${s.id}', 'file')" class="px-2.5 py-1.5 rounded bg-slate-200 text-slate-800 border border-slate-400 text-[10px] font-bold flex items-center gap-1">
+                  <button onclick="triggerShotCardMedia('${s.id}', 'file')" class="px-2 py-1 rounded bg-slate-200 text-slate-800 border border-slate-400 text-[10px] font-bold flex items-center gap-1">
                     <i data-lucide="image" class="w-3 h-3"></i> เลือกไฟล์
                   </button>
                 </div>
@@ -1665,32 +1943,129 @@
             `}
           </div>
 
-          <!-- Notes & Lens Details -->
-          <div class="p-2.5 flex flex-col gap-1.5">
-            <input type="text" value="${s.lens}" oninput="updateShotField('${s.id}', 'lens', this.value)" placeholder="ขนาดภาพ / เลนส์ (เช่น MS, 50mm)..." class="w-full border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-900 focus:outline-none focus:border-slate-800">
-            <textarea rows="2" oninput="updateShotField('${s.id}', 'notes', this.value)" placeholder="บันทึก Continuity: เสื้อผ้า, พร็อพ, แอคชั่นต่อเนื่อง..." class="w-full border border-slate-300 px-2 py-1 text-xs text-slate-800 focus:outline-none focus:border-slate-800 resize-none">${s.notes}</textarea>
+          <!-- Lens & 3 Separate Note Fields (ACTING / เสื้อผ้า / PROP/SET) -->
+          <div class="p-2 flex flex-col gap-1.5">
+            <input type="text" value="${s.lens || ''}" oninput="updateShotField('${s.id}', 'lens', this.value)" placeholder="ขนาดภาพ / เลนส์ (เช่น MS, 50mm)..." class="w-full border border-slate-300 px-2 py-1 text-[11px] font-semibold text-slate-900 focus:outline-none focus:border-slate-800">
+
+            <div>
+              <label class="block text-[9px] font-extrabold text-amber-700 uppercase">ACTING</label>
+              <textarea rows="1" oninput="updateShotField('${s.id}', 'acting', this.value)" placeholder="" class="w-full border border-slate-300 px-2 py-1 text-[11px] text-slate-800 focus:outline-none focus:border-slate-800 resize-none">${s.acting || ''}</textarea>
+            </div>
+
+            <div>
+              <label class="block text-[9px] font-extrabold text-sky-700 uppercase">เสื้อผ้า</label>
+              <textarea rows="1" oninput="updateShotField('${s.id}', 'wardrobe', this.value)" placeholder="" class="w-full border border-slate-300 px-2 py-1 text-[11px] text-slate-800 focus:outline-none focus:border-slate-800 resize-none">${s.wardrobe || ''}</textarea>
+            </div>
+
+            <div>
+              <label class="block text-[9px] font-extrabold text-emerald-700 uppercase">PROP / SET</label>
+              <textarea rows="1" oninput="updateShotField('${s.id}', 'propSet', this.value)" placeholder="" class="w-full border border-slate-300 px-2 py-1 text-[11px] text-slate-800 focus:outline-none focus:border-slate-800 resize-none">${s.propSet || ''}</textarea>
+            </div>
           </div>
         </div>
-      `).join('');
+        `;
+      }).join('');
 
       lucide.createIcons();
     }
 
-    // FULLSCREEN LIGHTBOX EDITOR FOR TAB 2 IMAGES
+    // =========================================================
+    // TAB 2 LIGHTBOX: FULLSCREEN IMAGE + NON-DESTRUCTIVE INK + DETAILS
+    // =========================================================
+    function initLightboxCanvas() {
+      const canvas = document.getElementById('lb-draw-canvas');
+      let isDrawing = false;
+      let currentStroke = null;
+
+      const getNormCoords = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: (e.clientX - rect.left) / rect.width,
+          y: (e.clientY - rect.top) / rect.height
+        };
+      };
+
+      canvas.addEventListener('pointerdown', (e) => {
+        state.lightbox.undoSnapshot = JSON.parse(JSON.stringify(state.lightbox.strokes));
+        document.getElementById('btn-lb-undo').disabled = false;
+
+        isDrawing = true;
+        canvas.setPointerCapture(e.pointerId);
+        const pos = getNormCoords(e);
+        currentStroke = {
+          color: state.lightbox.penColor,
+          isEraser: state.lightbox.isEraser,
+          widthRatio: state.lightbox.isEraser ? 0.032 : 0.005,
+          points: [pos]
+        };
+        state.lightbox.strokes.push(currentStroke);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!isDrawing || !currentStroke) return;
+        const pos = getNormCoords(e);
+        currentStroke.points.push(pos);
+        renderLightboxStrokes();
+      });
+
+      const stop = () => {
+        if (!isDrawing) return;
+        isDrawing = false;
+        currentStroke = null;
+      };
+
+      canvas.addEventListener('pointerup', stop);
+      canvas.addEventListener('pointercancel', stop);
+    }
+
+    function renderLightboxStrokes() {
+      const canvas = document.getElementById('lb-draw-canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      state.lightbox.strokes.forEach(stroke => {
+        if (!stroke.points || stroke.points.length === 0) return;
+        ctx.beginPath();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = Math.max(2, stroke.widthRatio * canvas.width);
+
+        if (stroke.isEraser) {
+          ctx.globalCompositeOperation = 'destination-out';
+        } else {
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.strokeStyle = stroke.color;
+        }
+
+        ctx.moveTo(stroke.points[0].x * canvas.width, stroke.points[0].y * canvas.height);
+        for (let i = 1; i < stroke.points.length; i++) {
+          ctx.lineTo(stroke.points[i].x * canvas.width, stroke.points[i].y * canvas.height);
+        }
+        ctx.stroke();
+      });
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
     function openShotLightbox(shotId) {
       const shot = state.sheet.shots.find(s => s.id === shotId);
-      if (!shot || shot.mediaType !== 'image' || !shot.mediaUrl) return;
+      if (!shot || shot.mediaType !== 'image') return;
 
       state.lightbox.shotId = shotId;
-      state.lightbox.scene = shot.scene || '1';
-      state.lightbox.shot = shot.shot || '1';
-      state.lightbox.undoDataUrl = null;
-      document.getElementById('btn-lb-undo').disabled = true;
+      state.lightbox.strokes = JSON.parse(JSON.stringify(shot.inkStrokes || []));
+      state.lightbox.undoSnapshot = null;
 
-      document.getElementById('lb-scene-display').textContent = `Scene ${state.lightbox.scene}`;
-      document.getElementById('lb-shot-display').textContent = `Shot ${state.lightbox.shot}`;
-      document.getElementById('lb-lens-input').value = shot.lens || '';
-      document.getElementById('lb-notes-input').value = shot.notes || '';
+      document.getElementById('btn-lb-scene').querySelector('span').textContent = `SC: ${shot.scene || '?'}`;
+      document.getElementById('btn-lb-shot').querySelector('span').textContent = `SH: ${shot.shot || '?'}`;
+      document.getElementById('btn-lb-take').querySelector('span').textContent = `TK: ${shot.take || '1'}`;
+      setLbPrefixUI(shot.prefix || 'INT');
+      setLbTimeUI(shot.timeOfDay || 'DAY');
+      updateLbStatusUI(shot.status || '', Number(shot.stars) || 0);
+
+      document.getElementById('lb-inp-lens').value = shot.lens || '';
+      document.getElementById('lb-inp-acting').value = shot.acting || '';
+      document.getElementById('lb-inp-wardrobe').value = shot.wardrobe || '';
+      document.getElementById('lb-inp-propset').value = shot.propSet || '';
+      document.getElementById('btn-lb-undo').disabled = state.lightbox.strokes.length === 0;
 
       const baseImg = document.getElementById('lb-base-img');
       const canvas = document.getElementById('lb-draw-canvas');
@@ -1698,67 +2073,102 @@
       openModal('modal-shot-lightbox');
 
       baseImg.onload = () => {
-        canvas.width = baseImg.naturalWidth || 1000;
-        canvas.height = baseImg.naturalHeight || 750;
-        canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+        canvas.width = baseImg.clientWidth || baseImg.naturalWidth || 800;
+        canvas.height = baseImg.clientHeight || baseImg.naturalHeight || 600;
+        renderLightboxStrokes();
       };
-      baseImg.src = shot.mediaUrl;
+      baseImg.src = shot.rawMediaUrl || shot.mediaUrl;
     }
 
-    function initLightboxCanvas() {
-      const canvas = document.getElementById('lb-draw-canvas');
-      const ctx = canvas.getContext('2d');
-      let drawing = false;
+    function setLbPrefix(val) {
+      const shot = state.sheet.shots.find(s => s.id === state.lightbox.shotId);
+      if (shot) shot.prefix = val;
+      setLbPrefixUI(val);
+    }
 
-      const getPos = (e) => {
-        const rect = canvas.getBoundingClientRect();
-        return {
-          x: (e.clientX - rect.left) * (canvas.width / rect.width),
-          y: (e.clientY - rect.top) * (canvas.height / rect.height)
-        };
-      };
-
-      canvas.addEventListener('pointerdown', (e) => {
-        state.lightbox.undoDataUrl = canvas.toDataURL();
-        document.getElementById('btn-lb-undo').disabled = false;
-
-        drawing = true;
-        canvas.setPointerCapture(e.pointerId);
-        const pos = getPos(e);
-        ctx.beginPath();
-        ctx.moveTo(pos.x, pos.y);
-      });
-
-      canvas.addEventListener('pointermove', (e) => {
-        if (!drawing) return;
-        const pos = getPos(e);
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        const scaleStroke = Math.max(3, canvas.width / 220);
-
-        if (state.lightbox.isEraser) {
-          ctx.globalCompositeOperation = 'destination-out';
-          ctx.lineWidth = scaleStroke * 6;
+    function setLbPrefixUI(val) {
+      ['INT', 'EXT'].forEach(p => {
+        const btn = document.getElementById(`btn-lb-prefix-${p}`);
+        if (p === val) {
+          btn.classList.add('bg-amber-500', 'text-slate-950', 'font-extrabold');
+          btn.classList.remove('text-slate-400', 'font-bold');
         } else {
-          ctx.globalCompositeOperation = 'source-over';
-          ctx.strokeStyle = state.lightbox.penColor;
-          ctx.lineWidth = scaleStroke;
+          btn.classList.remove('bg-amber-500', 'text-slate-950', 'font-extrabold');
+          btn.classList.add('text-slate-400', 'font-bold');
         }
-        ctx.lineTo(pos.x, pos.y);
-        ctx.stroke();
       });
-
-      const stop = () => {
-        if (!drawing) return;
-        drawing = false;
-        ctx.closePath();
-        ctx.globalCompositeOperation = 'source-over';
-      };
-      canvas.addEventListener('pointerup', stop);
-      canvas.addEventListener('pointercancel', stop);
     }
 
-    function setLightboxPenColor(color, btn) {
+    function setLbTime(val) {
+      const shot = state.sheet.shots.find(s => s.id === state.lightbox.shotId);
+      if (shot) shot.timeOfDay = val;
+      setLbTimeUI(val);
+    }
+
+    function setLbTimeUI(val) {
+      ['DAY', 'NIGHT'].forEach(t => {
+        const btn = document.getElementById(`btn-lb-time-${t}`);
+        if (t === val) {
+          btn.classList.add(t === 'DAY' ? 'bg-sky-400' : 'bg-indigo-500', t === 'DAY' ? 'text-slate-950' : 'text-white', 'font-extrabold');
+          btn.classList.remove('text-slate-400', 'font-bold');
+        } else {
+          btn.classList.remove('bg-sky-400', 'bg-indigo-500', 'text-slate-950', 'text-white', 'font-extrabold');
+          btn.classList.add('text-slate-400', 'font-bold');
+        }
+      });
+    }
+
+    function setLbStatus(status) {
+      const shot = state.sheet.shots.find(s => s.id === state.lightbox.shotId);
+      if (!shot) return;
+      if (shot.status === status) {
+        shot.status = '';
+        shot.stars = 0;
+      } else {
+        shot.status = status;
+        if (status !== 'CIRCLE') shot.stars = 0;
+      }
+      updateLbStatusUI(shot.status, shot.stars);
+    }
+
+    function setLbStars(starCount) {
+      const shot = state.sheet.shots.find(s => s.id === state.lightbox.shotId);
+      if (!shot) return;
+      shot.stars = starCount;
+      updateLbStatusUI(shot.status, shot.stars);
+    }
+
+    function updateLbStatusUI(st, stars) {
+      ['CIRCLE', 'B-NEG', 'NGA', 'NGC', 'NG'].forEach(key => {
+        const btn = document.getElementById(`btn-lb-status-${key}`);
+        if (!btn) return;
+        if (st === key) {
+          btn.className = `lb-status-btn px-2 py-1 rounded-lg border text-[11px] font-extrabold ${getStatusBadgeClass(key)}`;
+        } else {
+          btn.className = 'lb-status-btn px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-[11px] font-bold';
+        }
+      });
+
+      const starBox = document.getElementById('lb-stars-box');
+      if (st === 'CIRCLE') {
+        starBox.classList.remove('hidden');
+        starBox.classList.add('flex');
+        document.querySelectorAll('.lb-star-btn').forEach((b, idx) => {
+          if (idx + 1 <= stars) {
+            b.classList.add('bg-amber-500', 'text-slate-950');
+            b.classList.remove('bg-slate-800', 'text-slate-400');
+          } else {
+            b.classList.remove('bg-amber-500', 'text-slate-950');
+            b.classList.add('bg-slate-800', 'text-slate-400');
+          }
+        });
+      } else {
+        starBox.classList.add('hidden');
+        starBox.classList.remove('flex');
+      }
+    }
+
+    function setLbPenColor(color, btn) {
       state.lightbox.penColor = color;
       state.lightbox.isEraser = false;
       document.getElementById('btn-lb-eraser').classList.remove('bg-amber-500', 'text-slate-950');
@@ -1766,37 +2176,82 @@
       if (btn) btn.classList.add('ring-2', 'ring-white');
     }
 
-    function toggleLightboxEraser() {
+    function toggleLbEraser() {
       state.lightbox.isEraser = !state.lightbox.isEraser;
       const btn = document.getElementById('btn-lb-eraser');
       if (state.lightbox.isEraser) btn.classList.add('bg-amber-500', 'text-slate-950');
       else btn.classList.remove('bg-amber-500', 'text-slate-950');
     }
 
-    function undoLightboxCanvas() {
-      if (!state.lightbox.undoDataUrl) return;
-      const canvas = document.getElementById('lb-draw-canvas');
-      const ctx = canvas.getContext('2d');
-      const img = new Image();
-      img.onload = () => {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0);
-      };
-      img.src = state.lightbox.undoDataUrl;
-      state.lightbox.undoDataUrl = null;
-      document.getElementById('btn-lb-undo').disabled = true;
+    function undoLbCanvas() {
+      if (state.lightbox.undoSnapshot) {
+        state.lightbox.strokes = state.lightbox.undoSnapshot;
+        state.lightbox.undoSnapshot = null;
+      } else if (state.lightbox.strokes.length > 0) {
+        state.lightbox.strokes.pop();
+      }
+      renderLightboxStrokes();
+      document.getElementById('btn-lb-undo').disabled = state.lightbox.strokes.length === 0;
     }
 
-    function resetLightboxCanvas() {
-      const canvas = document.getElementById('lb-draw-canvas');
-      state.lightbox.undoDataUrl = canvas.toDataURL();
+    function resetLbCanvas() {
+      state.lightbox.undoSnapshot = JSON.parse(JSON.stringify(state.lightbox.strokes));
+      state.lightbox.strokes = [];
+      renderLightboxStrokes();
       document.getElementById('btn-lb-undo').disabled = false;
-      canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
     }
 
-    function openLightboxPicker(field) {
-      state.picker.context = 'lightbox';
-      state.picker.field = field;
+    function saveAndCloseShotLightbox() {
+      const shot = state.sheet.shots.find(s => s.id === state.lightbox.shotId);
+      if (shot) {
+        shot.lens = document.getElementById('lb-inp-lens').value;
+        shot.acting = document.getElementById('lb-inp-acting').value;
+        shot.wardrobe = document.getElementById('lb-inp-wardrobe').value;
+        shot.propSet = document.getElementById('lb-inp-propset').value;
+        shot.inkStrokes = JSON.parse(JSON.stringify(state.lightbox.strokes));
+
+        const baseImg = document.getElementById('lb-base-img');
+        const drawCanvas = document.getElementById('lb-draw-canvas');
+        const natW = baseImg.naturalWidth || 1280;
+        const natH = baseImg.naturalHeight || 720;
+
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = natW;
+        outCanvas.height = natH;
+        const ctx = outCanvas.getContext('2d');
+        ctx.drawImage(baseImg, 0, 0, natW, natH);
+        ctx.drawImage(drawCanvas, 0, 0, natW, natH);
+
+        shot.mediaUrl = outCanvas.toDataURL('image/jpeg', 0.92);
+        renderShotsGrid();
+      }
+      closeModal('modal-shot-lightbox');
+    }
+
+    // =========================================================
+    // POPUP PICKER FOR SCENE (1-50), SHOT (1-50 / A-Z) & TAKE (1-50)
+    // =========================================================
+    function openPickerModal(shotId, field) {
+      state.sheet.pickerContext = 'card';
+      state.sheet.pickerTargetShotId = shotId;
+      state.sheet.pickerField = field;
+      configureAndOpenPicker(field);
+    }
+
+    function openPickerModalForSave(field) {
+      state.sheet.pickerContext = 'saveModal';
+      state.sheet.pickerField = field;
+      configureAndOpenPicker(field);
+    }
+
+    function openPickerModalForLightbox(field) {
+      state.sheet.pickerContext = 'lightbox';
+      state.sheet.pickerTargetShotId = state.lightbox.shotId;
+      state.sheet.pickerField = field;
+      configureAndOpenPicker(field);
+    }
+
+    function configureAndOpenPicker(field) {
       const title = document.getElementById('picker-modal-title');
       const modeBar = document.getElementById('picker-shot-mode-bar');
 
@@ -1804,51 +2259,8 @@
         title.textContent = 'เลือกหมายเลข Scene (1 - 50)';
         modeBar.classList.add('hidden');
         renderPickerGrid('num');
-      } else {
-        title.textContent = 'เลือกหมายเลข Shot';
-        modeBar.classList.remove('hidden');
-        renderPickerGrid('num');
-      }
-      openModal('modal-picker');
-    }
-
-    function saveLightboxChanges() {
-      const shot = state.sheet.shots.find(s => s.id === state.lightbox.shotId);
-      if (!shot) return;
-
-      const baseImg = document.getElementById('lb-base-img');
-      const drawCanvas = document.getElementById('lb-draw-canvas');
-
-      // Merge base image + new ink into a single image
-      const mergeCanvas = document.createElement('canvas');
-      mergeCanvas.width = baseImg.naturalWidth || drawCanvas.width;
-      mergeCanvas.height = baseImg.naturalHeight || drawCanvas.height;
-      const mCtx = mergeCanvas.getContext('2d');
-      mCtx.drawImage(baseImg, 0, 0, mergeCanvas.width, mergeCanvas.height);
-      mCtx.drawImage(drawCanvas, 0, 0, mergeCanvas.width, mergeCanvas.height);
-
-      shot.mediaUrl = mergeCanvas.toDataURL('image/jpeg', 0.92);
-      shot.scene = state.lightbox.scene;
-      shot.shot = state.lightbox.shot;
-      shot.lens = document.getElementById('lb-lens-input').value.trim();
-      shot.notes = document.getElementById('lb-notes-input').value.trim();
-
-      renderShotsGrid();
-      closeModal('modal-shot-lightbox');
-      setTimeout(() => jumpToShotCard(shot.id), 100);
-    }
-
-    // POPUP PICKER FOR SCENE (1-50) & SHOT (1-50 / A-Z)
-    function openCardPickerModal(shotId, field) {
-      state.picker.context = 'card';
-      state.picker.targetShotId = shotId;
-      state.picker.field = field;
-
-      const title = document.getElementById('picker-modal-title');
-      const modeBar = document.getElementById('picker-shot-mode-bar');
-
-      if (field === 'scene') {
-        title.textContent = 'เลือกหมายเลข Scene (1 - 50)';
+      } else if (field === 'take') {
+        title.textContent = 'เลือกหมายเลข Take (1 - 50)';
         modeBar.classList.add('hidden');
         renderPickerGrid('num');
       } else {
@@ -1891,22 +2303,35 @@
     }
 
     function selectPickerValue(val) {
-      if (state.picker.context === 'saveModal') {
-        state.compare.saveDraft[state.picker.field] = val;
-        document.getElementById(`save-modal-${state.picker.field}-val`).textContent =
-          state.picker.field === 'scene' ? `Scene ${val}` : `Shot ${val}`;
-      } else if (state.picker.context === 'lightbox') {
-        state.lightbox[state.picker.field] = val;
-        document.getElementById(`lb-${state.picker.field}-display`).textContent =
-          state.picker.field === 'scene' ? `Scene ${val}` : `Shot ${val}`;
-      } else if (state.picker.targetShotId) {
-        updateShotField(state.picker.targetShotId, state.picker.field, val);
-        renderShotsGrid();
+      const field = state.sheet.pickerField;
+      if (state.sheet.pickerContext === 'saveModal') {
+        if (field === 'scene') {
+          state.compare.saveModalScene = val;
+          document.getElementById('btn-save-modal-scene').querySelector('span').textContent = `SC: ${val}`;
+        } else if (field === 'shot') {
+          state.compare.saveModalShot = val;
+          document.getElementById('btn-save-modal-shot').querySelector('span').textContent = `SH: ${val}`;
+        } else {
+          state.compare.saveModalTake = val;
+          document.getElementById('btn-save-modal-take').querySelector('span').textContent = `TK: ${val}`;
+        }
+      } else if (state.sheet.pickerContext === 'lightbox') {
+        if (state.sheet.pickerTargetShotId) {
+          updateShotField(state.sheet.pickerTargetShotId, field, val);
+          const prefix = field === 'scene' ? 'SC' : (field === 'shot' ? 'SH' : 'TK');
+          document.getElementById(`btn-lb-${field}`).querySelector('span').textContent = `${prefix}: ${val}`;
+          renderShotsGrid();
+        }
+      } else {
+        if (state.sheet.pickerTargetShotId) {
+          updateShotField(state.sheet.pickerTargetShotId, field, val);
+          renderShotsGrid();
+        }
       }
       closeModal('modal-picker');
     }
 
-    // QUICK SCENE SEARCH (TYPING + ALL EXISTING SCENES)
+    // QUICK SCENE SEARCH
     function openSceneSearchModal() {
       document.getElementById('inp-scene-search').value = '';
       filterSceneSearch('');
@@ -1934,8 +2359,14 @@
         return (
           String(s.scene).toLowerCase().includes(q) ||
           String(s.shot).toLowerCase().includes(q) ||
+          String(s.take || '1').toLowerCase().includes(q) ||
+          String(s.prefix || '').toLowerCase().includes(q) ||
+          String(s.timeOfDay || '').toLowerCase().includes(q) ||
+          String(s.status || '').toLowerCase().includes(q) ||
           String(s.lens).toLowerCase().includes(q) ||
-          String(s.notes).toLowerCase().includes(q)
+          String(s.acting || '').toLowerCase().includes(q) ||
+          String(s.wardrobe || '').toLowerCase().includes(q) ||
+          String(s.propSet || '').toLowerCase().includes(q)
         );
       });
 
@@ -1947,11 +2378,14 @@
               <div class="bg-slate-900 border border-slate-800 rounded-xl p-2.5">
                 <div class="text-xs font-bold text-amber-400 mb-1.5">Scene ${sc}</div>
                 <div class="flex flex-wrap gap-1.5">
-                  ${sceneMap[sc].map(item => `
-                    <button onclick="jumpToShotCard('${item.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-sky-500 hover:text-slate-950 text-white text-xs font-semibold transition">
-                      Shot ${item.shot || '-'}
-                    </button>
-                  `).join('')}
+                  ${sceneMap[sc].map(item => {
+                    const stLabel = formatStatusLabel(item.status, item.stars);
+                    return `
+                      <button onclick="jumpToShotCard('${item.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-sky-500 hover:text-slate-950 text-white text-xs font-semibold transition">
+                        ${item.prefix || 'INT'} • Sh ${item.shot || '-'} / Tk ${item.take || '1'} ${stLabel ? `[${stLabel}]` : ''}
+                      </button>
+                    `;
+                  }).join('')}
                 </div>
               </div>
             `).join('')}
@@ -1964,15 +2398,19 @@
           <div class="pt-2 border-t border-slate-800">
             <div class="text-[11px] font-bold text-sky-400 uppercase mb-2">ผลการค้นหา "${query}" (${filtered.length} รายการ)</div>
             <div class="space-y-1.5">
-              ${filtered.length === 0 ? `<p class="text-xs text-slate-500">ไม่พบข้อมูลที่ตรงกัน</p>` : filtered.map(s => `
-                <div onclick="jumpToShotCard('${s.id}')" class="cursor-pointer bg-slate-900 hover:bg-slate-800 border border-slate-700 rounded-xl p-2.5 flex items-center justify-between">
-                  <div>
-                    <span class="text-xs font-bold text-amber-400">Scene ${s.scene} / Shot ${s.shot}</span>
-                    <p class="text-[11px] text-slate-300 mt-0.5">${s.lens ? `[${s.lens}] ` : ''}${s.notes || 'ไม่มีหมายเหตุ'}</p>
+              ${filtered.length === 0 ? `<p class="text-xs text-slate-500">ไม่พบข้อมูลที่ตรงกัน</p>` : filtered.map(s => {
+                const stLabel = formatStatusLabel(s.status, s.stars);
+                return `
+                  <div onclick="jumpToShotCard('${s.id}')" class="cursor-pointer bg-slate-900 hover:bg-slate-800 border border-slate-700 rounded-xl p-2.5 flex items-center justify-between">
+                    <div>
+                      <span class="text-xs font-bold text-amber-400">${s.prefix || 'INT'} • Scene ${s.scene} / Shot ${s.shot} / Take ${s.take || '1'} (${s.timeOfDay || 'DAY'})</span>
+                      ${stLabel ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold">${stLabel}</span>` : ''}
+                      <p class="text-[11px] text-slate-300 mt-0.5">${[s.acting, s.wardrobe, s.propSet].filter(Boolean).join(' | ') || 'ไม่มีหมายเหตุ'}</p>
+                    </div>
+                    <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-400"></i>
                   </div>
-                  <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-400"></i>
-                </div>
-              `).join('')}
+                `;
+              }).join('')}
             </div>
           </div>
         `;
@@ -2025,7 +2463,7 @@
       let x = 10;
       let y = 32;
       const cardW = 92;
-      const cardH = 78;
+      const cardH = 84;
 
       for (let i = 0; i < state.sheet.shots.length; i++) {
         const s = state.sheet.shots[i];
@@ -2040,60 +2478,80 @@
 
         const cCanvas = document.createElement('canvas');
         cCanvas.width = 736;
-        cCanvas.height = 624;
+        cCanvas.height = 672;
         const ctx = cCanvas.getContext('2d');
 
         ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(0, 0, 736, 624);
+        ctx.fillRect(0, 0, 736, 672);
         ctx.strokeStyle = '#0F172A';
         ctx.lineWidth = 6;
-        ctx.strokeRect(3, 3, 730, 618);
+        ctx.strokeRect(3, 3, 730, 666);
 
+        // Header Row 1: SC / SH / TK + INT/EXT + DAY/NIGHT
         ctx.fillStyle = '#0F172A';
-        ctx.fillRect(0, 0, 736, 68);
+        ctx.fillRect(0, 0, 736, 62);
         ctx.fillStyle = '#FBBF24';
-        ctx.font = 'bold 32px Sarabun, sans-serif';
-        ctx.fillText(`SCENE: ${s.scene || '-'}   |   SHOT: ${s.shot || '-'}`, 24, 45);
+        ctx.font = 'bold 28px Sarabun, sans-serif';
+        ctx.fillText(`${s.prefix || 'INT'} | SC: ${s.scene || '-'} | SH: ${s.shot || '-'} | TK: ${s.take || '1'} | ${s.timeOfDay || 'DAY'}`, 20, 42);
 
+        // Header Row 2: Take Status & Stars
+        const stText = formatStatusLabel(s.status, s.stars);
+        ctx.fillStyle = '#E2E8F0';
+        ctx.fillRect(6, 62, 724, 42);
+        ctx.fillStyle = '#0F172A';
+        ctx.font = 'bold 24px Sarabun, sans-serif';
+        ctx.fillText(`Status: ${stText || '-'}   |   Lens: ${s.lens || '-'}`, 20, 91);
+
+        // Media Thumbnail
         ctx.fillStyle = '#F1F5F9';
-        ctx.fillRect(16, 82, 704, 330);
+        ctx.fillRect(16, 114, 704, 290);
 
         if (s.mediaUrl) {
           try {
             if (s.mediaType === 'image') {
               const imgEl = document.getElementById(`img_${s.id}`);
               if (imgEl && imgEl.complete) {
-                ctx.drawImage(imgEl, 16, 82, 704, 330);
+                ctx.drawImage(imgEl, 16, 114, 704, 290);
               }
             } else if (s.mediaType === 'video') {
               const vidEl = document.getElementById(`vid_${s.id}`);
               if (vidEl && vidEl.readyState >= 2) {
-                ctx.drawImage(vidEl, 16, 82, 704, 330);
+                ctx.drawImage(vidEl, 16, 114, 704, 290);
               }
               ctx.fillStyle = 'rgba(225, 29, 72, 0.9)';
-              ctx.fillRect(560, 96, 144, 42);
+              ctx.fillRect(560, 126, 144, 40);
               ctx.fillStyle = '#FFFFFF';
-              ctx.font = 'bold 24px sans-serif';
-              ctx.fillText('[VIDEO]', 584, 125);
+              ctx.font = 'bold 22px sans-serif';
+              ctx.fillText('[VIDEO]', 584, 154);
             }
           } catch (err) {}
         } else {
           ctx.fillStyle = '#94A3B8';
-          ctx.font = '26px Sarabun, sans-serif';
-          ctx.fillText('No Media Attached', 260, 255);
+          ctx.font = '24px Sarabun, sans-serif';
+          ctx.fillText('No Media Attached', 260, 268);
         }
 
-        ctx.fillStyle = '#0F172A';
-        ctx.font = 'bold 26px Sarabun, sans-serif';
-        ctx.fillText(`Lens/Size: ${s.lens || '-'}`, 20, 455);
+        // 3 Separate Note Sections in PDF
+        ctx.font = 'bold 22px Sarabun, sans-serif';
+        ctx.fillStyle = '#B45309';
+        ctx.fillText(`ACTING: `, 20, 442);
+        ctx.font = '22px Sarabun, sans-serif';
+        ctx.fillStyle = '#1E293B';
+        ctx.fillText((s.acting || '-').slice(0, 46), 125, 442);
 
-        ctx.font = '24px Sarabun, sans-serif';
-        ctx.fillStyle = '#334155';
-        const noteText = s.notes || '-';
-        ctx.fillText(noteText.slice(0, 48), 20, 502);
-        if (noteText.length > 48) {
-          ctx.fillText(noteText.slice(48, 96), 20, 540);
-        }
+        ctx.font = 'bold 22px Sarabun, sans-serif';
+        ctx.fillStyle = '#0369A1';
+        ctx.fillText(`เสื้อผ้า: `, 20, 495);
+        ctx.font = '22px Sarabun, sans-serif';
+        ctx.fillStyle = '#1E293B';
+        ctx.fillText((s.wardrobe || '-').slice(0, 46), 115, 495);
+
+        ctx.font = 'bold 22px Sarabun, sans-serif';
+        ctx.fillStyle = '#047857';
+        ctx.fillText(`PROP/SET: `, 20, 548);
+        ctx.font = '22px Sarabun, sans-serif';
+        ctx.fillStyle = '#1E293B';
+        ctx.fillText((s.propSet || '-').slice(0, 44), 145, 548);
 
         doc.addImage(cCanvas.toDataURL('image/png'), 'PNG', x, y, cardW, cardH);
 
@@ -2290,7 +2748,7 @@
       wrapper.dataset.pageIdx = pageIdx;
 
       const drawCanvas = document.createElement('canvas');
-      drawCanvas.className = `script-page-canvas ${state.scripts.drawMode ? '' : 'pointer-events-none'} absolute inset-0 w-full h-full z-20`;
+      drawCanvas.className = `script-page-canvas ${state.scripts.drawMode ? '' : 'pointer-events-none'}`;
       drawCanvas.dataset.pageIdx = pageIdx;
       wrapper.appendChild(drawCanvas);
       return wrapper;
