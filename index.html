@@ -1,0 +1,2181 @@
+[continuity_pro_continue.html](https://github.com/user-attachments/files/36285680/continuity_pro_continue.html)
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Continuity Pro - ผู้ช่วย Continue กองถ่าย</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter & Sarabun -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- PDF.js (Render PDF Pages directly to High-Res Canvas) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+    <!-- html2canvas & jsPDF (Direct A4 PDF Export) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Sarabun', 'Inter', 'sans-serif'],
+                        display: ['Inter', 'Sarabun', 'sans-serif'],
+                    },
+                    colors: {
+                        setdark: {
+                            950: '#090d16',
+                            900: '#111827',
+                            850: '#162033',
+                            800: '#1e293b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100dvh;
+            width: 100%;
+            margin: 0;
+            padding: 0;
+            background-color: #090d16;
+            color: #f8fafc;
+            overflow: hidden;
+            overscroll-behavior: none;
+            user-select: none;
+        }
+
+        input, textarea {
+            user-select: text;
+        }
+
+        /* Hide scrollbars cleanly for horizontal toolbars */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Safe area bottom padding for iPad */
+        .pb-safe {
+            padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+        }
+
+        /* Apple Pencil Canvas States */
+        .pencil-canvas {
+            touch-action: none;
+            cursor: crosshair;
+            pointer-events: auto;
+        }
+
+        .canvas-passthrough {
+            pointer-events: none !important;
+            touch-action: auto !important;
+        }
+
+        /* A4 Paper Responsive Layout */
+        .a4-sheet {
+            width: 100%;
+            max-width: 820px;
+            min-height: 1120px;
+            background-color: #ffffff;
+            color: #0f172a;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75);
+            position: relative;
+        }
+
+        .a4-grid-pattern {
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        /* Calendar & Time Picker Styling */
+        input[type="date"]::-webkit-calendar-picker-indicator,
+        input[type="time"]::-webkit-calendar-picker-indicator {
+            cursor: pointer;
+            filter: invert(0.15);
+        }
+
+        /* Vertical Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="flex flex-col h-[100dvh] w-full overflow-hidden bg-setdark-950 text-slate-100">
+
+    <!-- =================================================================== -->
+    <!-- APP TOP HEADER                                                      -->
+    <!-- =================================================================== -->
+    <header class="bg-setdark-900 border-b border-slate-800 px-4 py-2.5 flex items-center justify-between gap-3 shrink-0 z-30">
+        <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center shadow-lg shadow-amber-500/20 shrink-0">
+                <i data-lucide="clapperboard" class="w-5 h-5 stroke-[2.5]"></i>
+            </div>
+            <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                    <h1 class="font-display font-bold text-base sm:text-lg tracking-wide text-white leading-none truncate">CONTINUITY PRO</h1>
+                    <span class="text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-400 border border-amber-500/30 px-2 py-0.5 rounded-full shrink-0">IPAD ON-SET</span>
+                </div>
+                <p id="live-set-clock" class="text-xs text-slate-400 mt-1 truncate">กำลังโหลดเวลาหน้ากอง...</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+            <span class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1.5 rounded-xl">
+                <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                <span>พร้อมใช้งาน</span>
+            </span>
+        </div>
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- MAIN WORKSPACE (FLEX-1 OVERFLOW-HIDDEN)                             -->
+    <!-- =================================================================== -->
+    <main class="flex-1 overflow-hidden relative w-full">
+
+        <!-- =============================================================== -->
+        <!-- TAB 1: เปรียบเทียบ SHOT (SHOT COMPARISON)                       -->
+        <!-- =============================================================== -->
+        <section id="tab-compare" class="h-full w-full flex flex-col overflow-hidden">
+            
+            <!-- Scrollable Horizontal Toolbar -->
+            <div class="bg-setdark-900/90 border-b border-slate-800 px-3 py-2 shrink-0">
+                <div class="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar whitespace-nowrap">
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button id="btn-ghost-overlay" onclick="toggleGhostOverlay()" class="min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs sm:text-sm font-semibold border border-slate-700 flex items-center gap-2 transition active:scale-95">
+                            <i data-lucide="layers" class="w-4 h-4 text-amber-400"></i>
+                            <span>ซ้อนภาพเช็คตำแหน่ง (Ghost Overlay)</span>
+                        </button>
+
+                        <div id="ghost-slider-box" class="hidden items-center gap-2 bg-setdark-950 px-3 py-1.5 min-h-[40px] rounded-xl border border-amber-500/40 shrink-0">
+                            <span class="text-xs text-slate-300">โปร่งใส:</span>
+                            <input type="range" id="ghost-opacity-range" min="0" max="100" value="50" oninput="updateGhostOpacity(this.value)" class="w-24 sm:w-28 accent-amber-500 cursor-pointer">
+                            <span id="ghost-opacity-label" class="text-xs font-bold text-amber-400 w-9 text-right">50%</span>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button onclick="swapCompareSides()" class="min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-semibold border border-slate-700 flex items-center gap-1.5 transition active:scale-95">
+                            <i data-lucide="arrow-left-right" class="w-4 h-4 text-sky-400"></i>
+                            <span>สลับซ้าย-ขวา</span>
+                        </button>
+                        <button onclick="clearAllCompare()" class="min-h-[40px] px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs sm:text-sm font-semibold border border-rose-500/30 flex items-center gap-1.5 transition active:scale-95">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            <span>ล้างทั้งหมด</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Two Balanced Side-by-Side Panels -->
+            <div class="flex-1 overflow-y-auto p-3 sm:p-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 min-h-full">
+                    
+                    <!-- PANEL 1: ฉากก่อนหน้า (Previous Shot) -->
+                    <div class="bg-setdark-900 border border-slate-800 rounded-2xl flex flex-col overflow-hidden shadow-xl min-h-[380px]">
+                        <div class="px-3.5 py-2.5 bg-setdark-850 border-b border-slate-800 flex items-center justify-between gap-2 shrink-0">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="w-2.5 h-2.5 rounded-full bg-sky-400 shrink-0"></span>
+                                <h2 class="font-bold text-white text-sm sm:text-base truncate">1. ฉากก่อนหน้า (Previous Shot)</h2>
+                                <span id="badge-prev-tag" class="hidden text-[11px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30 px-2 py-0.5 rounded-md shrink-0"></span>
+                            </div>
+                            <button onclick="clearCompareSlot('prev')" class="text-xs text-slate-400 hover:text-rose-400 px-2.5 py-1.5 rounded-lg hover:bg-slate-800 transition shrink-0">
+                                ล้างช่อง
+                            </button>
+                        </div>
+
+                        <!-- 4 Separated Action Buttons (2x2 Grid) -->
+                        <div class="p-2.5 bg-setdark-950/70 border-b border-slate-800 grid grid-cols-2 gap-2 shrink-0">
+                            <label class="cursor-pointer min-h-[40px] px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition active:scale-95">
+                                <i data-lucide="camera" class="w-4 h-4 shrink-0"></i>
+                                <span>ถ่ายภาพ</span>
+                                <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleCompareFile(event, 'prev')">
+                            </label>
+                            <label class="cursor-pointer min-h-[40px] px-3 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition active:scale-95">
+                                <i data-lucide="video" class="w-4 h-4 shrink-0"></i>
+                                <span>ถ่ายวิดีโอ</span>
+                                <input type="file" accept="video/*" capture="environment" class="hidden" onchange="handleCompareFile(event, 'prev')">
+                            </label>
+                            <label class="cursor-pointer min-h-[40px] px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold text-xs sm:text-sm border border-slate-700 flex items-center justify-center gap-1.5 transition active:scale-95">
+                                <i data-lucide="folder-plus" class="w-4 h-4 text-sky-400 shrink-0"></i>
+                                <span>เลือกรูป/วิดีโอ</span>
+                                <input type="file" accept="image/*,video/*" class="hidden" onchange="handleCompareFile(event, 'prev')">
+                            </label>
+                            <button onclick="openPullFromTab2Modal('prev')" class="min-h-[40px] px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition active:scale-95">
+                                <i data-lucide="import" class="w-4 h-4 shrink-0"></i>
+                                <span>ดึงจาก Tab 2</span>
+                            </button>
+                        </div>
+
+                        <!-- Media Display Stage 1 -->
+                        <div class="relative flex-1 bg-black flex items-center justify-center min-h-[220px] overflow-hidden">
+                            <img id="compare-prev-img" src="" alt="ฉากก่อนหน้า" class="hidden w-full h-full object-contain">
+                            <video id="compare-prev-video" controls autoplay playsinline loop muted class="hidden w-full h-full object-contain"></video>
+                            
+                            <div id="compare-prev-empty" class="text-center p-6">
+                                <div class="w-12 h-12 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center mx-auto mb-2.5 text-slate-500">
+                                    <i data-lucide="image-plus" class="w-6 h-6"></i>
+                                </div>
+                                <p class="text-slate-300 font-semibold text-sm">ยังไม่มีสื่อในช่อง "ฉากก่อนหน้า"</p>
+                                <p class="text-slate-500 text-xs mt-1">เลือกถ่ายภาพ ถ่ายวิดีโอ หรือดึงจากบันทึกใน Tab 2</p>
+                            </div>
+                        </div>
+
+                        <!-- Note Input -->
+                        <div class="p-2.5 bg-setdark-850 border-t border-slate-800 shrink-0">
+                            <input type="text" id="compare-prev-note" placeholder="บันทึกจุดสังเกตฉากก่อนหน้า (เสื้อผ้า, ท่าทาง, พร็อพ, สายตา)..." 
+                                   class="w-full min-h-[40px] bg-setdark-950 border border-slate-700 focus:border-sky-500 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-white outline-none">
+                        </div>
+                    </div>
+
+                    <!-- PANEL 2: ฉากปัจจุบัน (Current Shot) -->
+                    <div class="bg-setdark-900 border border-slate-800 rounded-2xl flex flex-col overflow-hidden shadow-xl min-h-[380px]">
+                        <div class="px-3.5 py-2.5 bg-setdark-850 border-b border-slate-800 flex items-center justify-between gap-2 shrink-0">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
+                                <h2 class="font-bold text-white text-sm sm:text-base truncate">2. ฉากปัจจุบัน (Current Shot)</h2>
+                                <span id="badge-curr-tag" class="hidden text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-md shrink-0"></span>
+                            </div>
+                            <button onclick="clearCompareSlot('curr')" class="text-xs text-slate-400 hover:text-rose-400 px-2.5 py-1.5 rounded-lg hover:bg-slate-800 transition shrink-0">
+                                ล้างช่อง
+                            </button>
+                        </div>
+
+                        <!-- 4 Separated Action Buttons (2x2 Grid) -->
+                        <div class="p-2.5 bg-setdark-950/70 border-b border-slate-800 grid grid-cols-2 gap-2 shrink-0">
+                            <label class="cursor-pointer min-h-[40px] px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition active:scale-95">
+                                <i data-lucide="camera" class="w-4 h-4 shrink-0"></i>
+                                <span>ถ่ายภาพ</span>
+                                <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleCompareFile(event, 'curr')">
+                            </label>
+                            <label class="cursor-pointer min-h-[40px] px-3 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-slate-950 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition active:scale-95">
+                                <i data-lucide="video" class="w-4 h-4 shrink-0"></i>
+                                <span>ถ่ายวิดีโอ</span>
+                                <input type="file" accept="video/*" capture="environment" class="hidden" onchange="handleCompareFile(event, 'curr')">
+                            </label>
+                            <label class="cursor-pointer min-h-[40px] px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold text-xs sm:text-sm border border-slate-700 flex items-center justify-center gap-1.5 transition active:scale-95">
+                                <i data-lucide="folder-plus" class="w-4 h-4 text-amber-400 shrink-0"></i>
+                                <span>เลือกรูป/วิดีโอ</span>
+                                <input type="file" accept="image/*,video/*" class="hidden" onchange="handleCompareFile(event, 'curr')">
+                            </label>
+                            <button onclick="openPullFromTab2Modal('curr')" class="min-h-[40px] px-3 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition active:scale-95">
+                                <i data-lucide="import" class="w-4 h-4 shrink-0"></i>
+                                <span>ดึงจาก Tab 2</span>
+                            </button>
+                        </div>
+
+                        <!-- Media Display Stage 2 + Ghost Overlay -->
+                        <div class="relative flex-1 bg-black flex items-center justify-center min-h-[220px] overflow-hidden">
+                            <img id="compare-curr-img" src="" alt="ฉากปัจจุบัน" class="hidden w-full h-full object-contain relative z-10">
+                            <video id="compare-curr-video" controls autoplay playsinline loop muted class="hidden w-full h-full object-contain relative z-10"></video>
+
+                            <!-- Ghost Overlay Layers -->
+                            <img id="ghost-overlay-img" src="" alt="ซ้อนภาพ" class="hidden absolute inset-0 w-full h-full object-contain z-20 pointer-events-none opacity-50">
+                            <video id="ghost-overlay-video" autoplay playsinline loop muted class="hidden absolute inset-0 w-full h-full object-contain z-20 pointer-events-none opacity-50"></video>
+
+                            <div id="compare-curr-empty" class="text-center p-6">
+                                <div class="w-12 h-12 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center mx-auto mb-2.5 text-slate-500">
+                                    <i data-lucide="clapperboard" class="w-6 h-6"></i>
+                                </div>
+                                <p class="text-slate-300 font-semibold text-sm">ยังไม่มีสื่อในช่อง "ฉากปัจจุบัน"</p>
+                                <p class="text-slate-500 text-xs mt-1">ถ่ายภาพหรือวิดีโอหน้ามอนิเตอร์เพื่อเช็คความต่อเนื่อง</p>
+                            </div>
+                        </div>
+
+                        <!-- Note Input -->
+                        <div class="p-2.5 bg-setdark-850 border-t border-slate-800 shrink-0">
+                            <input type="text" id="compare-curr-note" placeholder="บันทึกการแก้ไขฉากปัจจุบัน (สิ่งที่ต้องปรับให้ตรงกับฉากก่อนหน้า)..." 
+                                   class="w-full min-h-[40px] bg-setdark-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-white outline-none">
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+
+        <!-- =============================================================== -->
+        <!-- TAB 2: บันทึก A4 / PDF (APPLE PENCIL + UNDO/REDO + PDF EXPORT)  -->
+        <!-- =============================================================== -->
+        <section id="tab-sheet" class="hidden h-full w-full flex flex-col overflow-hidden">
+            
+            <!-- Horizontal Scrollable Sheet Toolbar -->
+            <div class="bg-setdark-900 border-b border-slate-800 px-3 py-2 shrink-0 z-20 shadow-md">
+                <div class="flex items-center justify-between gap-2.5 overflow-x-auto no-scrollbar whitespace-nowrap">
+                    
+                    <!-- Left: Add Shot, Search, Interact/Draw Mode Switch -->
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button onclick="addShotBox()" class="min-h-[40px] px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm shadow flex items-center gap-1.5 transition active:scale-95">
+                            <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
+                            <span>เพิ่มช่อง Shot</span>
+                        </button>
+
+                        <button onclick="openSceneSearchModal()" class="min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 border border-amber-500/40 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition active:scale-95">
+                            <i data-lucide="search" class="w-4 h-4"></i>
+                            <span>ค้นหาฉาก (<span id="shot-count-badge">0</span>)</span>
+                        </button>
+
+                        <div class="bg-setdark-950 p-1 rounded-xl border border-slate-800 flex items-center">
+                            <button id="btn-sheet-interact" onclick="setSheetInteractionMode('interact')" class="min-h-[34px] px-3 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition">
+                                <i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5"></i>
+                                <span>โหมดพิมพ์ / แตะ</span>
+                            </button>
+                            <button id="btn-sheet-draw" onclick="setSheetInteractionMode('draw')" class="min-h-[34px] px-3 py-1 rounded-lg text-slate-400 hover:text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition">
+                                <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i>
+                                <span>เขียน Apple Pencil</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Center: Apple Pencil Colors + Single-step Undo & Redo -->
+                    <div class="flex items-center gap-1.5 bg-setdark-950 px-2.5 py-1 min-h-[40px] rounded-xl border border-slate-800 shrink-0">
+                        <button onclick="selectSheetPen('#0f172a', 2.5)" data-pen="black" class="sheet-pen-btn w-7 h-7 rounded-full bg-slate-900 border-2 border-amber-400 ring-2 ring-amber-400/40 shrink-0" title="ปากกาดำ"></button>
+                        <button onclick="selectSheetPen('#dc2626', 2.5)" data-pen="red" class="sheet-pen-btn w-7 h-7 rounded-full bg-red-600 border-2 border-white/20 shrink-0" title="ปากกาแดง"></button>
+                        <button onclick="selectSheetPen('#2563eb', 2.5)" data-pen="blue" class="sheet-pen-btn w-7 h-7 rounded-full bg-blue-600 border-2 border-white/20 shrink-0" title="ปากกาน้ำเงิน"></button>
+                        <button onclick="selectSheetPen('rgba(250, 204, 21, 0.45)', 14)" data-pen="highlight" class="sheet-pen-btn w-7 h-7 rounded-full bg-yellow-400 border-2 border-white/20 flex items-center justify-center text-slate-950 shrink-0" title="ไฮไลท์เหลือง">
+                            <i data-lucide="highlighter" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <div class="w-px h-5 bg-slate-800 mx-1"></div>
+                        <button id="btn-sheet-eraser" onclick="activateSheetEraser()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center transition" title="ยางลบ">
+                            <i data-lucide="eraser" class="w-4 h-4"></i>
+                        </button>
+                        <button id="btn-sheet-undo" onclick="undoSheetCanvas()" disabled class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 disabled:opacity-35 disabled:pointer-events-none flex items-center justify-center transition" title="ย้อนกลับ (1 ครั้ง)">
+                            <i data-lucide="undo-2" class="w-4 h-4"></i>
+                        </button>
+                        <button id="btn-sheet-redo" onclick="redoSheetCanvas()" disabled class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 disabled:opacity-35 disabled:pointer-events-none flex items-center justify-center transition" title="เดินหน้า / ทำซ้ำ (1 ครั้ง)">
+                            <i data-lucide="redo-2" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="clearSheetCanvas()" class="w-8 h-8 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 flex items-center justify-center transition" title="ล้างหมึกทั้งหมด">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+
+                    <!-- Right: Export PDF Button -->
+                    <div class="shrink-0">
+                        <button id="btn-export-pdf" onclick="exportA4WithJsPDF()" class="min-h-[40px] px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm shadow flex items-center gap-2 transition active:scale-95">
+                            <i data-lucide="file-down" class="w-4 h-4"></i>
+                            <span>สรุปเป็น PDF</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scrollable A4 Workspace -->
+            <div class="flex-1 overflow-y-auto p-3 sm:p-6 flex justify-center items-start bg-setdark-950/90">
+                
+                <!-- THE A4 SHEET -->
+                <div id="a4-document" class="a4-sheet a4-grid-pattern rounded-sm p-4 sm:p-8 flex flex-col">
+                    
+                    <!-- Full-Page Apple Pencil Canvas (Starts in canvas-passthrough) -->
+                    <canvas id="sheet-pencil-canvas" class="pencil-canvas canvas-passthrough absolute inset-0 w-full h-full z-20"></canvas>
+
+                    <!-- A4 Header: Boxed Project Title + Calendar Date & Time -->
+                    <div class="relative z-10 border-b-2 border-slate-900 pb-4 mb-5 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="bg-slate-900 text-white text-[10px] font-bold px-2.5 py-1 tracking-widest uppercase rounded">CONTINUITY LOG SHEET</span>
+                                <span class="text-xs font-semibold text-slate-500">ใบรายงานความต่อเนื่อง (A4)</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <label class="text-xs font-bold text-slate-700">คิวถ่าย / DAY:</label>
+                                <input type="text" id="sheet-day-input" placeholder="เช่น Day 1" 
+                                       class="w-24 border-2 border-slate-300 focus:border-slate-900 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-900 bg-white outline-none">
+                            </div>
+                        </div>
+
+                        <!-- Project Title Box + Date/Time Calendar Pickers -->
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                            <!-- Project Title Box -->
+                            <div class="sm:col-span-5">
+                                <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">ชื่อเรื่อง / PROJECT TITLE</label>
+                                <input type="text" id="sheet-project-name" placeholder="พิมพ์ชื่อเรื่องหรือชื่อโปรเจกต์..." 
+                                       class="w-full min-h-[40px] border-2 border-slate-400 focus:border-slate-900 rounded-lg px-3 py-1.5 text-sm sm:text-base font-bold text-slate-900 bg-white outline-none shadow-sm">
+                            </div>
+
+                            <!-- Calendar Date Picker -->
+                            <div class="sm:col-span-3">
+                                <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">วันที่ (ปฏิทิน)</label>
+                                <input type="date" id="sheet-calendar-date" 
+                                       class="w-full min-h-[40px] border-2 border-slate-300 focus:border-slate-900 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-semibold text-slate-900 bg-white outline-none">
+                            </div>
+
+                            <!-- Time Picker + Now Button -->
+                            <div class="sm:col-span-4">
+                                <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">เวลาบันทึก</label>
+                                <div class="flex items-center gap-1.5">
+                                    <input type="time" id="sheet-calendar-time" 
+                                           class="flex-1 min-h-[40px] border-2 border-slate-300 focus:border-slate-900 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-semibold text-slate-900 bg-white outline-none">
+                                    <button data-html2canvas-ignore="true" onclick="initRealTimeCalendar(true)" class="min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-amber-400 text-xs font-bold shrink-0 transition" title="อัปเดตเวลาปัจจุบัน">
+                                        ตอนนี้
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Supervisor Name -->
+                        <div class="flex flex-wrap items-center gap-2 pt-1">
+                            <span class="text-xs font-bold text-slate-700 shrink-0">Continuity Supervisor:</span>
+                            <input type="text" id="sheet-supervisor-name" placeholder="ระบุชื่อผู้บันทึก..." 
+                                   class="flex-1 max-w-xs border border-slate-300 focus:border-slate-900 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-900 bg-white outline-none">
+                        </div>
+                    </div>
+
+                    <!-- Empty State when no Shot Boxes -->
+                    <div id="a4-empty-state" class="relative z-10 my-auto py-14 px-4 text-center border-2 border-dashed border-slate-300 rounded-2xl bg-white/85">
+                        <div class="w-16 h-16 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="layout-grid" class="w-8 h-8"></i>
+                        </div>
+                        <h3 class="text-slate-900 font-bold text-lg">ยังไม่มีช่องบันทึก Shot ในหน้ากระดาษ A4</h3>
+                        <p class="text-slate-500 text-sm mt-1 max-w-md mx-auto">
+                            กดปุ่ม "+ เพิ่มช่อง Shot" เพื่อสร้างช่องบันทึก Scene / Shot พร้อมรูปภาพหรือวิดีโออ้างอิง หรือสลับเป็นโหมด Apple Pencil เพื่อวาดอิสระทั้งหน้า
+                        </p>
+                        <button onclick="addShotBox()" class="mt-5 min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold text-sm shadow-lg inline-flex items-center gap-2 transition active:scale-95">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>เพิ่มช่อง Shot แรก</span>
+                        </button>
+                    </div>
+
+                    <!-- Grid of Shot Boxes -->
+                    <div id="shot-boxes-grid" class="relative z-10 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Shot cards injected dynamically -->
+                    </div>
+
+                    <!-- Bottom Add Bar inside A4 -->
+                    <div id="a4-bottom-add-bar" data-html2canvas-ignore="true" class="hidden relative z-10 mt-6 pt-4 border-t border-dashed border-slate-300 flex justify-center">
+                        <button onclick="addShotBox()" class="min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold text-xs sm:text-sm flex items-center gap-2 shadow transition active:scale-95">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>เพิ่มช่อง Shot ถัดไป</span>
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+
+        <!-- =============================================================== -->
+        <!-- TAB 3: บทภาพยนตร์ (SCRIPT READER & MULTI-PAGE ANNOTATION)       -->
+        <!-- =============================================================== -->
+        <section id="tab-script" class="hidden h-full w-full flex flex-col overflow-hidden">
+            
+            <!-- VIEW A: FILE LIST VIEW (เริ่มต้นว่าง ไม่มีไฟล์บังคับเริ่มต้น) -->
+            <div id="script-list-view" class="h-full w-full flex flex-col overflow-y-auto p-3 sm:p-6 space-y-4">
+                
+                <!-- Header & Upload Trigger -->
+                <div class="bg-setdark-900 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 shadow-lg shrink-0">
+                    <div>
+                        <h2 class="text-base sm:text-xl font-bold text-white flex items-center gap-2">
+                            <i data-lucide="folder-open" class="w-6 h-6 text-amber-400 shrink-0"></i>
+                            <span>คลังไฟล์บทภาพยนตร์ (Script Library)</span>
+                        </h2>
+                        <p class="text-xs sm:text-sm text-slate-400 mt-1">
+                            กดเพิ่มไฟล์บท (.pdf, รูปภาพ, วิดีโอ, .txt) สะสมไว้ได้หลายไฟล์ แล้วแตะเลือกไฟล์ที่ต้องการเพื่อเปิดอ่านและเขียนโน้ตทับ
+                        </p>
+                    </div>
+
+                    <label class="cursor-pointer min-h-[44px] px-5 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm shadow-lg shadow-amber-500/20 flex items-center gap-2 transition active:scale-95 shrink-0">
+                        <i data-lucide="file-plus-2" class="w-5 h-5"></i>
+                        <span>+ เพิ่มไฟล์บท</span>
+                        <input type="file" multiple accept=".pdf,application/pdf,image/*,video/*,.txt,text/plain" class="hidden" onchange="handleScriptFilesUpload(event)">
+                    </label>
+                </div>
+
+                <!-- Empty State (Clean - No forced default file) -->
+                <div id="script-empty-state" class="flex-1 flex flex-col items-center justify-center text-center py-14 px-4 bg-setdark-900/50 border-2 border-dashed border-slate-800 rounded-3xl">
+                    <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-slate-900 border border-slate-800 flex items-center justify-center mb-4 text-amber-400">
+                        <i data-lucide="book-open-check" class="w-8 h-8 sm:w-10 sm:h-10"></i>
+                    </div>
+                    <h3 class="text-base sm:text-lg font-bold text-white">ยังไม่มีไฟล์บทในรายการ</h3>
+                    <p class="text-xs sm:text-sm text-slate-400 mt-1 max-w-md">
+                        กดปุ่ม "+ เพิ่มไฟล์บท" เพื่อนำเข้าไฟล์ PDF บทภาพยนตร์, ภาพถ่ายหน้าบท, วิดีโอ หรือไฟล์ข้อความ .txt (รองรับการเพิ่มหลายไฟล์พร้อมกัน)
+                    </p>
+                    <label class="mt-5 cursor-pointer min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 border border-amber-500/30 font-bold text-sm inline-flex items-center gap-2 transition active:scale-95">
+                        <i data-lucide="upload" class="w-4 h-4"></i>
+                        <span>เลือกไฟล์จาก iPad</span>
+                        <input type="file" multiple accept=".pdf,application/pdf,image/*,video/*,.txt,text/plain" class="hidden" onchange="handleScriptFilesUpload(event)">
+                    </label>
+                </div>
+
+                <!-- Grid of Uploaded Script File Cards -->
+                <div id="script-cards-grid" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- File cards injected dynamically -->
+                </div>
+
+            </div>
+
+
+            <!-- VIEW B: FULLSCREEN SCRIPT READER & MULTI-PAGE APPLE PENCIL ANNOTATION -->
+            <div id="script-reader-view" class="hidden h-full w-full flex flex-col overflow-hidden bg-setdark-950">
+                
+                <!-- Horizontal Scrollable Reader Top Toolbar -->
+                <div class="bg-setdark-900 border-b border-slate-800 px-3 py-2 shrink-0 z-30 shadow-md">
+                    <div class="flex items-center justify-between gap-3 overflow-x-auto no-scrollbar whitespace-nowrap">
+                        
+                        <!-- Back Button + Current File Title -->
+                        <div class="flex items-center gap-2.5 shrink-0">
+                            <button onclick="backToScriptList()" class="min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs sm:text-sm border border-slate-700 flex items-center gap-1.5 shrink-0 transition active:scale-95">
+                                <i data-lucide="chevron-left" class="w-4 h-4 text-amber-400"></i>
+                                <span>กลับหน้ารายการ</span>
+                            </button>
+                            <div class="max-w-[200px] sm:max-w-[280px] truncate">
+                                <h3 id="reader-file-title" class="font-bold text-xs sm:text-sm text-amber-400 truncate">ชื่อไฟล์บท</h3>
+                                <p id="reader-file-meta" class="text-[11px] text-slate-400 truncate">กำลังโหลด...</p>
+                            </div>
+                        </div>
+
+                        <!-- Mode Switcher & Apple Pencil Tools (Includes 1-step Undo & Redo) -->
+                        <div class="flex items-center gap-2 shrink-0">
+                            <div class="bg-setdark-950 p-1 rounded-xl border border-slate-800 flex items-center">
+                                <button id="btn-script-read-mode" onclick="setScriptMode('read')" class="min-h-[34px] px-3 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition">
+                                    <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                                    <span>เลื่อนอ่านบท</span>
+                                </button>
+                                <button id="btn-script-draw-mode" onclick="setScriptMode('draw')" class="min-h-[34px] px-3 py-1 rounded-lg text-slate-400 hover:text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition">
+                                    <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i>
+                                    <span>เขียนบนบท</span>
+                                </button>
+                            </div>
+
+                            <!-- Pen Palette -->
+                            <div class="flex items-center gap-1.5 bg-setdark-950 px-2.5 py-1 min-h-[40px] rounded-xl border border-slate-800 shrink-0">
+                                <button onclick="selectScriptPen('#dc2626', 2.5)" data-spen="red" class="script-pen-btn w-6 h-6 rounded-full bg-red-600 border-2 border-amber-400 ring-2 ring-amber-400/40 shrink-0" title="ปากกาแดง"></button>
+                                <button onclick="selectScriptPen('#0f172a', 2.5)" data-spen="black" class="script-pen-btn w-6 h-6 rounded-full bg-slate-900 border-2 border-white/30 shrink-0" title="ปากกาดำ"></button>
+                                <button onclick="selectScriptPen('#2563eb', 2.5)" data-spen="blue" class="script-pen-btn w-6 h-6 rounded-full bg-blue-600 border-2 border-white/20 shrink-0" title="ปากกาน้ำเงิน"></button>
+                                <button onclick="selectScriptPen('rgba(250, 204, 21, 0.45)', 14)" data-spen="highlight" class="script-pen-btn w-6 h-6 rounded-full bg-yellow-400 border-2 border-white/20 flex items-center justify-center text-slate-950 shrink-0" title="ไฮไลท์เหลือง">
+                                    <i data-lucide="highlighter" class="w-3 h-3"></i>
+                                </button>
+                                <div class="w-px h-4 bg-slate-800 mx-0.5"></div>
+                                <button id="btn-script-eraser" onclick="activateScriptEraser()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center transition" title="ยางลบ">
+                                    <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button id="btn-script-undo" onclick="undoScriptPageInk()" disabled class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 disabled:opacity-35 disabled:pointer-events-none flex items-center justify-center transition" title="ย้อนกลับ (1 ครั้ง)">
+                                    <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button id="btn-script-redo" onclick="redoScriptPageInk()" disabled class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 disabled:opacity-35 disabled:pointer-events-none flex items-center justify-center transition" title="เดินหน้า / ทำซ้ำ (1 ครั้ง)">
+                                    <i data-lucide="redo-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button onclick="clearAllScriptPagesInk()" class="w-8 h-8 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 flex items-center justify-center transition" title="ล้างหมึกทั้งหมดของไฟล์นี้">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Scrollable Vertical Pages Container -->
+                <div id="script-pages-scroll-area" class="flex-1 overflow-y-auto p-3 sm:p-6 bg-slate-900">
+                    
+                    <!-- Loading Spinner for PDF.js -->
+                    <div id="pdf-rendering-loader" class="hidden py-16 text-center">
+                        <div class="w-12 h-12 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
+                        <p id="pdf-rendering-status" class="text-sm font-bold text-amber-400">กำลังแปลงหน้า PDF ความละเอียดสูง...</p>
+                    </div>
+
+                    <!-- Vertical Stack of Rendered Pages -->
+                    <div id="script-pages-stack" class="max-w-4xl mx-auto space-y-6 flex flex-col items-center">
+                        <!-- Page wrappers injected dynamically -->
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- =================================================================== -->
+    <!-- BOTTOM NAVIGATION BAR (3 LARGE IPAD TABS - NO OVERLAP)              -->
+    <!-- =================================================================== -->
+    <nav class="bg-setdark-900 border-t border-slate-800 px-3 pt-2 pb-safe shrink-0 z-40">
+        <div class="max-w-3xl mx-auto grid grid-cols-3 gap-2.5">
+            
+            <button id="nav-tab-compare" onclick="switchMainTab('compare')" class="min-h-[46px] py-2 px-3 rounded-2xl bg-amber-500 text-slate-950 font-bold flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 shadow-lg shadow-amber-500/20 transition active:scale-95">
+                <i data-lucide="columns-2" class="w-5 h-5 shrink-0"></i>
+                <span class="text-xs sm:text-sm truncate">เปรียบเทียบ Shot</span>
+            </button>
+
+            <button id="nav-tab-sheet" onclick="switchMainTab('sheet')" class="min-h-[46px] py-2 px-3 rounded-2xl bg-setdark-950 text-slate-400 hover:text-white font-semibold flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 border border-slate-800 transition active:scale-95">
+                <i data-lucide="file-spreadsheet" class="w-5 h-5 shrink-0"></i>
+                <span class="text-xs sm:text-sm truncate">บันทึก A4 / PDF</span>
+            </button>
+
+            <button id="nav-tab-script" onclick="switchMainTab('script')" class="min-h-[46px] py-2 px-3 rounded-2xl bg-setdark-950 text-slate-400 hover:text-white font-semibold flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 border border-slate-800 transition active:scale-95">
+                <i data-lucide="book-open" class="w-5 h-5 shrink-0"></i>
+                <span class="text-xs sm:text-sm truncate">บทภาพยนตร์</span>
+            </button>
+
+        </div>
+    </nav>
+
+
+    <!-- =================================================================== -->
+    <!-- MODAL 1: QUICK SCENE / SHOT PICKER (1-50 & A-Z)                     -->
+    <!-- =================================================================== -->
+    <div id="picker-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-setdark-900 border border-slate-700 rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl flex flex-col max-h-[88dvh]">
+            <div class="bg-setdark-950 px-5 py-4 border-b border-slate-800 flex items-center justify-between shrink-0">
+                <div>
+                    <h3 id="picker-modal-title" class="text-lg font-bold text-amber-400">เลือกหมายเลข SCENE</h3>
+                    <p id="picker-modal-subtitle" class="text-xs text-slate-400">แตะเลือกตัวเลขอย่างรวดเร็ว (1 - 50)</p>
+                </div>
+                <button onclick="closePickerModal()" class="w-10 h-10 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Shot Mode Toggle (1-50 vs A-Z) -->
+            <div id="picker-shot-mode-bar" class="hidden px-5 pt-4 shrink-0">
+                <div class="grid grid-cols-2 gap-2 bg-setdark-950 p-1.5 rounded-2xl border border-slate-800">
+                    <button id="btn-mode-num" onclick="renderPickerButtons('number')" class="min-h-[40px] py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-sm transition">
+                        แบบตัวเลข (1 - 50)
+                    </button>
+                    <button id="btn-mode-alpha" onclick="renderPickerButtons('alpha')" class="min-h-[40px] py-2 rounded-xl text-slate-300 hover:text-white font-bold text-sm transition">
+                        แบบตัวอักษร (A - Z)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Grid Buttons -->
+            <div id="picker-buttons-grid" class="p-5 grid grid-cols-5 sm:grid-cols-6 gap-2.5 overflow-y-auto flex-1">
+                <!-- Buttons injected dynamically -->
+            </div>
+
+            <!-- Custom Input -->
+            <div class="px-5 py-3.5 bg-setdark-950 border-t border-slate-800 flex items-center gap-2 shrink-0">
+                <input type="text" id="picker-custom-text" placeholder="หรือพิมพ์กำหนดเอง (เช่น 14A, PU-1)..." 
+                       class="flex-1 min-h-[42px] bg-setdark-900 border border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-2 text-sm text-white outline-none">
+                <button onclick="submitCustomPicker()" class="min-h-[42px] px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm">
+                    ตกลง
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- =================================================================== -->
+    <!-- MODAL 2: QUICK SCENE SEARCH (TAB 2)                                 -->
+    <!-- =================================================================== -->
+    <div id="scene-search-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-setdark-900 border border-slate-700 rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col max-h-[85dvh]">
+            <div class="bg-setdark-950 px-5 py-4 border-b border-slate-800 flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="text-lg font-bold text-amber-400 flex items-center gap-2">
+                        <i data-lucide="search" class="w-5 h-5"></i>
+                        <span>ค้นหาฉากแบบไว (Quick Scene Search)</span>
+                    </h3>
+                    <p class="text-xs text-slate-400">พิมพ์ค้นหา Scene / Shot / โน้ต หรือแตะปุ่มซีนที่มีอยู่เพื่อเลื่อนไปหาทันที</p>
+                </div>
+                <button onclick="closeSceneSearchModal()" class="w-10 h-10 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-4 bg-setdark-900 border-b border-slate-800 shrink-0">
+                <div class="relative">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="scene-search-query" oninput="renderSceneSearchList()" 
+                           placeholder="พิมพ์เลข Scene, Shot, เลนส์ หรือรายละเอียดในโน้ต..." 
+                           class="w-full min-h-[44px] bg-setdark-950 border border-slate-700 focus:border-amber-500 rounded-2xl pl-11 pr-14 py-2.5 text-sm text-white outline-none">
+                    <button onclick="document.getElementById('scene-search-query').value=''; renderSceneSearchList();" 
+                            class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-white px-2 py-1">
+                        ล้าง
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-4 overflow-y-auto space-y-5 flex-1">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-sky-400 block mb-2.5">
+                        ซีนทั้งหมดที่มีอยู่ในหน้า A4 (แตะเพื่อเลื่อนไปหา)
+                    </span>
+                    <div id="search-grouped-scenes" class="space-y-2.5"></div>
+                </div>
+
+                <div class="border-t border-slate-800 pt-4">
+                    <span class="text-xs font-bold uppercase tracking-wider text-amber-400 block mb-2.5">
+                        รายการช่อง Shot ที่ค้นพบ
+                    </span>
+                    <div id="search-filtered-shots" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- =================================================================== -->
+    <!-- MODAL 3: PULL MEDIA FROM TAB 2 INTO TAB 1                           -->
+    <!-- =================================================================== -->
+    <div id="pull-tab2-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-setdark-900 border border-slate-700 rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col max-h-[85dvh]">
+            <div class="bg-setdark-950 px-5 py-4 border-b border-slate-800 flex items-center justify-between shrink-0">
+                <div>
+                    <h3 id="pull-tab2-title" class="text-lg font-bold text-sky-400">ดึงรูปภาพ / วิดีโอจากบันทึกใน Tab 2</h3>
+                    <p class="text-xs text-slate-400">เลือกสื่อจากช่อง Shot ที่บันทึกไว้เพื่อนำมาเปรียบเทียบ</p>
+                </div>
+                <button onclick="closePullFromTab2Modal()" class="w-10 h-10 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="pull-tab2-grid" class="p-5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
+                <!-- Media items injected dynamically -->
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Toast Notification -->
+    <div id="toast-box" class="fixed top-16 right-4 z-50 bg-slate-800 border border-amber-500/50 text-white px-4 py-3 rounded-2xl shadow-2xl text-xs sm:text-sm font-medium flex items-center gap-2.5 transform translate-x-[150%] transition-transform duration-300 pointer-events-none">
+        <i data-lucide="info" class="w-4 h-4 text-amber-400 shrink-0"></i>
+        <span id="toast-text">แจ้งเตือน</span>
+    </div>
+
+
+    <!-- =================================================================== -->
+    <!-- JAVASCRIPT APPLICATION LOGIC                                        -->
+    <!-- =================================================================== -->
+    <script>
+        // Configure PDF.js Worker
+        if (window.pdfjsLib) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+
+        // -------------------------------------------------------------------
+        // 1. GLOBAL STATE & INITIALIZATION
+        // -------------------------------------------------------------------
+        let activeMainTab = 'compare';
+        const objectUrlsRegistry = [];
+
+        function registerBlobUrl(file) {
+            const url = URL.createObjectURL(file);
+            objectUrlsRegistry.push(url);
+            return url;
+        }
+
+        window.onload = function() {
+            lucide.createIcons();
+
+            // Initialize Calendar & Clock
+            initRealTimeCalendar(false);
+            updateHeaderClock();
+            setInterval(updateHeaderClock, 1000);
+
+            // Initialize Tab 2 Sheet Canvas (Starts in Interact/Type mode)
+            initSheetCanvas();
+
+            // Resize Listener
+            window.addEventListener('resize', () => {
+                if (activeMainTab === 'sheet') resizeSheetCanvas();
+            });
+        };
+
+        function updateHeaderClock() {
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
+            const timeStr = now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const el = document.getElementById('live-set-clock');
+            if (el) el.textContent = `${dateStr} • เวลาหน้ากอง ${timeStr} น.`;
+        }
+
+        function initRealTimeCalendar(notify) {
+            const now = new Date();
+            const yyyy = now.getFullYear();
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const dd = String(now.getDate()).padStart(2, '0');
+            const hh = String(now.getHours()).padStart(2, '0');
+            const min = String(now.getMinutes()).padStart(2, '0');
+
+            document.getElementById('sheet-calendar-date').value = `${yyyy}-${mm}-${dd}`;
+            document.getElementById('sheet-calendar-time').value = `${hh}:${min}`;
+            if (notify) showToast('อัปเดตวันที่และเวลาปัจจุบันเรียบร้อย');
+        }
+
+        function switchMainTab(tabName) {
+            activeMainTab = tabName;
+            const tabs = ['compare', 'sheet', 'script'];
+
+            tabs.forEach(t => {
+                const section = document.getElementById(`tab-${t}`);
+                const btn = document.getElementById(`nav-tab-${t}`);
+                if (t === tabName) {
+                    section.classList.remove('hidden');
+                    btn.className = 'min-h-[46px] py-2 px-3 rounded-2xl bg-amber-500 text-slate-950 font-bold flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 shadow-lg shadow-amber-500/20 transition active:scale-95';
+                } else {
+                    section.classList.add('hidden');
+                    btn.className = 'min-h-[46px] py-2 px-3 rounded-2xl bg-setdark-950 text-slate-400 hover:text-white font-semibold flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 border border-slate-800 transition active:scale-95';
+                }
+            });
+
+            if (tabName === 'sheet') {
+                setTimeout(resizeSheetCanvas, 60);
+            }
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            document.getElementById('toast-text').textContent = msg;
+            box.classList.remove('translate-x-[150%]');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                box.classList.add('translate-x-[150%]');
+            }, 2600);
+        }
+
+
+        // -------------------------------------------------------------------
+        // 2. TAB 1: SHOT COMPARISON (IMAGE + VIDEO + GHOST OVERLAY)
+        // -------------------------------------------------------------------
+        const compareState = {
+            prev: { url: '', type: '', tag: '' },
+            curr: { url: '', type: '', tag: '' },
+            ghostActive: false
+        };
+
+        function handleCompareFile(event, slot) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const mediaType = file.type.startsWith('video/') ? 'video' : 'image';
+            const blobUrl = registerBlobUrl(file);
+            setCompareMedia(slot, blobUrl, mediaType, '');
+            event.target.value = '';
+        }
+
+        function setCompareMedia(slot, url, mediaType, tagLabel, autoNote) {
+            compareState[slot] = { url, type: mediaType, tag: tagLabel };
+
+            const imgEl = document.getElementById(`compare-${slot}-img`);
+            const vidEl = document.getElementById(`compare-${slot}-video`);
+            const emptyEl = document.getElementById(`compare-${slot}-empty`);
+            const badgeEl = document.getElementById(`badge-${slot}-tag`);
+
+            emptyEl.classList.add('hidden');
+
+            if (mediaType === 'video') {
+                imgEl.classList.add('hidden');
+                imgEl.src = '';
+                vidEl.src = url;
+                vidEl.classList.remove('hidden');
+                vidEl.play().catch(() => {});
+            } else {
+                vidEl.pause();
+                vidEl.classList.add('hidden');
+                vidEl.src = '';
+                imgEl.src = url;
+                imgEl.classList.remove('hidden');
+            }
+
+            if (tagLabel) {
+                badgeEl.textContent = tagLabel;
+                badgeEl.classList.remove('hidden');
+            } else {
+                badgeEl.classList.add('hidden');
+            }
+
+            if (autoNote !== undefined && autoNote !== '') {
+                document.getElementById(`compare-${slot}-note`).value = autoNote;
+            }
+
+            if (slot === 'prev') {
+                syncGhostOverlaySource();
+            }
+
+            showToast(slot === 'prev' ? 'นำเข้าสื่อ "ฉากก่อนหน้า" เรียบร้อย' : 'นำเข้าสื่อ "ฉากปัจจุบัน" เรียบร้อย');
+        }
+
+        function syncGhostOverlaySource() {
+            const ghostImg = document.getElementById('ghost-overlay-img');
+            const ghostVid = document.getElementById('ghost-overlay-video');
+            const { url, type } = compareState.prev;
+
+            ghostImg.classList.add('hidden');
+            ghostVid.classList.add('hidden');
+            ghostVid.pause();
+
+            if (!url || !compareState.ghostActive) return;
+
+            if (type === 'video') {
+                ghostVid.src = url;
+                ghostVid.classList.remove('hidden');
+                ghostVid.play().catch(() => {});
+            } else {
+                ghostImg.src = url;
+                ghostImg.classList.remove('hidden');
+            }
+        }
+
+        function toggleGhostOverlay() {
+            if (!compareState.prev.url) {
+                showToast('กรุณาใส่รูปหรือวิดีโอใน "1. ฉากก่อนหน้า" ก่อนเปิดซ้อนภาพ');
+                return;
+            }
+
+            compareState.ghostActive = !compareState.ghostActive;
+            const btn = document.getElementById('btn-ghost-overlay');
+            const sliderBox = document.getElementById('ghost-slider-box');
+
+            if (compareState.ghostActive) {
+                btn.classList.add('border-amber-500', 'bg-amber-500/20', 'text-amber-300');
+                sliderBox.classList.remove('hidden');
+                sliderBox.classList.add('flex');
+                syncGhostOverlaySource();
+            } else {
+                btn.classList.remove('border-amber-500', 'bg-amber-500/20', 'text-amber-300');
+                sliderBox.classList.add('hidden');
+                sliderBox.classList.remove('flex');
+                document.getElementById('ghost-overlay-img').classList.add('hidden');
+                document.getElementById('ghost-overlay-video').classList.add('hidden');
+                document.getElementById('ghost-overlay-video').pause();
+            }
+        }
+
+        function updateGhostOpacity(val) {
+            document.getElementById('ghost-opacity-label').textContent = `${val}%`;
+            const opacityVal = val / 100;
+            document.getElementById('ghost-overlay-img').style.opacity = opacityVal;
+            document.getElementById('ghost-overlay-video').style.opacity = opacityVal;
+        }
+
+        function swapCompareSides() {
+            const tempPrev = { ...compareState.prev };
+            const tempCurr = { ...compareState.curr };
+            const notePrev = document.getElementById('compare-prev-note').value;
+            const noteCurr = document.getElementById('compare-curr-note').value;
+
+            if (tempCurr.url) {
+                setCompareMedia('prev', tempCurr.url, tempCurr.type, tempCurr.tag, noteCurr);
+            } else {
+                clearCompareSlot('prev');
+                document.getElementById('compare-prev-note').value = noteCurr;
+            }
+
+            if (tempPrev.url) {
+                setCompareMedia('curr', tempPrev.url, tempPrev.type, tempPrev.tag, notePrev);
+            } else {
+                clearCompareSlot('curr');
+                document.getElementById('compare-curr-note').value = notePrev;
+            }
+
+            showToast('สลับสื่อซ้าย-ขวาเรียบร้อย');
+        }
+
+        function clearCompareSlot(slot) {
+            compareState[slot] = { url: '', type: '', tag: '' };
+            const imgEl = document.getElementById(`compare-${slot}-img`);
+            const vidEl = document.getElementById(`compare-${slot}-video`);
+            const emptyEl = document.getElementById(`compare-${slot}-empty`);
+            const badgeEl = document.getElementById(`badge-${slot}-tag`);
+
+            imgEl.src = '';
+            imgEl.classList.add('hidden');
+            vidEl.pause();
+            vidEl.src = '';
+            vidEl.classList.add('hidden');
+            emptyEl.classList.remove('hidden');
+            badgeEl.classList.add('hidden');
+            document.getElementById(`compare-${slot}-note`).value = '';
+
+            if (slot === 'prev' && compareState.ghostActive) {
+                toggleGhostOverlay();
+            }
+        }
+
+        function clearAllCompare() {
+            clearCompareSlot('prev');
+            clearCompareSlot('curr');
+            showToast('ล้างข้อมูลเปรียบเทียบทั้งหมดแล้ว');
+        }
+
+        // Pull Media from Tab 2 Modal
+        let pullTargetSlot = 'prev';
+
+        function openPullFromTab2Modal(slot) {
+            pullTargetSlot = slot;
+            const modal = document.getElementById('pull-tab2-modal');
+            const title = document.getElementById('pull-tab2-title');
+            const grid = document.getElementById('pull-tab2-grid');
+
+            title.textContent = slot === 'prev'
+                ? 'เลือกสื่อจาก Tab 2 ใส่ช่อง "1. ฉากก่อนหน้า"'
+                : 'เลือกสื่อจาก Tab 2 ใส่ช่อง "2. ฉากปัจจุบัน"';
+
+            const mediaShots = shotBoxes.filter(b => b.mediaUrl);
+
+            if (mediaShots.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full py-12 text-center bg-setdark-950 rounded-2xl border border-dashed border-slate-800 p-6">
+                        <p class="text-slate-300 font-bold text-sm">ยังไม่มีรูปภาพหรือวิดีโอในช่องบันทึก Tab 2</p>
+                        <p class="text-slate-500 text-xs mt-1">ไปที่ Tab 2 แล้วกดถ่ายภาพหรือถ่ายวิดีโอในช่อง Shot ก่อน</p>
+                    </div>
+                `;
+            } else {
+                grid.innerHTML = mediaShots.map(box => `
+                    <div onclick="confirmPullFromTab2(${box.id})" class="cursor-pointer bg-setdark-950 border border-slate-800 hover:border-amber-500 rounded-2xl overflow-hidden transition group">
+                        <div class="h-36 bg-black relative flex items-center justify-center overflow-hidden">
+                            ${box.mediaType === 'video'
+                                ? `<video src="${box.mediaUrl}" muted playsinline class="w-full h-full object-contain"></video>
+                                   <span class="absolute bottom-2 right-2 bg-indigo-600 text-white text-[10px] font-bold px-2 py-0.5 rounded">VIDEO</span>`
+                                : `<img src="${box.mediaUrl}" class="w-full h-full object-contain">`
+                            }
+                            <div class="absolute top-2 left-2 flex gap-1">
+                                <span class="bg-amber-500 text-slate-950 text-[11px] font-bold px-2 py-0.5 rounded">SC ${box.scene || '-'}</span>
+                                <span class="bg-sky-400 text-slate-950 text-[11px] font-bold px-2 py-0.5 rounded">SHOT ${box.shot || '-'}</span>
+                            </div>
+                        </div>
+                        <div class="p-3">
+                            <p class="text-xs text-slate-300 truncate">${box.notes || 'ไม่มีโน้ตเพิ่มเติม'}</p>
+                            <p class="text-[11px] text-amber-400 font-bold mt-1">แตะเพื่อนำเข้าช่องเปรียบเทียบ →</p>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function closePullFromTab2Modal() {
+            document.getElementById('pull-tab2-modal').classList.add('hidden');
+        }
+
+        function confirmPullFromTab2(boxId) {
+            const box = shotBoxes.find(b => b.id === boxId);
+            if (box && box.mediaUrl) {
+                const tag = `SC ${box.scene || '-'} / SHOT ${box.shot || '-'}`;
+                setCompareMedia(pullTargetSlot, box.mediaUrl, box.mediaType, tag, box.notes);
+            }
+            closePullFromTab2Modal();
+        }
+
+
+        // -------------------------------------------------------------------
+        // 3. TAB 2: A4 CONTINUITY LOG, SHOT BOXES, 1-STEP UNDO/REDO & PDF
+        // -------------------------------------------------------------------
+        let shotBoxes = [];
+        let sheetInteractMode = 'interact'; // Starts in 'interact' (Text/Tap mode)
+        let sheetPenColor = '#0f172a';
+        let sheetPenWidth = 2.5;
+        let sheetIsEraser = false;
+
+        let sheetCanvas, sheetCtx;
+        let sheetIsDrawing = false;
+        let sheetUndoSnapshot = null; // 1-step Undo state
+        let sheetRedoSnapshot = null; // 1-step Redo state
+
+        function updateSheetUndoRedoButtons() {
+            const undoBtn = document.getElementById('btn-sheet-undo');
+            const redoBtn = document.getElementById('btn-sheet-redo');
+            if (undoBtn) undoBtn.disabled = !sheetUndoSnapshot;
+            if (redoBtn) redoBtn.disabled = !sheetRedoSnapshot;
+        }
+
+        function initSheetCanvas() {
+            sheetCanvas = document.getElementById('sheet-pencil-canvas');
+            sheetCtx = sheetCanvas.getContext('2d');
+            resizeSheetCanvas();
+            updateSheetUndoRedoButtons();
+
+            sheetCanvas.addEventListener('pointerdown', (e) => {
+                if (sheetInteractMode !== 'draw') return;
+                sheetUndoSnapshot = sheetCanvas.toDataURL();
+                sheetRedoSnapshot = null;
+                updateSheetUndoRedoButtons();
+
+                sheetIsDrawing = true;
+                const rect = sheetCanvas.getBoundingClientRect();
+                sheetCtx.beginPath();
+                sheetCtx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
+            });
+
+            sheetCanvas.addEventListener('pointermove', (e) => {
+                if (!sheetIsDrawing || sheetInteractMode !== 'draw') return;
+                const rect = sheetCanvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+
+                if (sheetIsEraser) {
+                    sheetCtx.globalCompositeOperation = 'destination-out';
+                    sheetCtx.lineWidth = 22;
+                } else {
+                    sheetCtx.globalCompositeOperation = 'source-over';
+                    sheetCtx.strokeStyle = sheetPenColor;
+                    const pressure = (e.pointerType === 'pen' && e.pressure > 0) ? (0.6 + e.pressure * 0.9) : 1;
+                    sheetCtx.lineWidth = sheetPenWidth * pressure;
+                }
+                sheetCtx.lineTo(x, y);
+                sheetCtx.stroke();
+            });
+
+            const stopSheetDraw = () => {
+                if (!sheetIsDrawing) return;
+                sheetIsDrawing = false;
+                sheetCtx.closePath();
+                sheetCtx.globalCompositeOperation = 'source-over';
+            };
+            sheetCanvas.addEventListener('pointerup', stopSheetDraw);
+            sheetCanvas.addEventListener('pointercancel', stopSheetDraw);
+        }
+
+        function resizeSheetCanvas() {
+            const doc = document.getElementById('a4-document');
+            if (!doc || !sheetCanvas) return;
+
+            const saved = sheetCanvas.width > 0 ? sheetCanvas.toDataURL() : null;
+            const rect = doc.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+
+            sheetCanvas.width = rect.width * dpr;
+            sheetCanvas.height = rect.height * dpr;
+            sheetCtx.scale(dpr, dpr);
+            sheetCtx.lineCap = 'round';
+            sheetCtx.lineJoin = 'round';
+
+            if (saved) {
+                const img = new Image();
+                img.onload = () => sheetCtx.drawImage(img, 0, 0, rect.width, rect.height);
+                img.src = saved;
+            }
+        }
+
+        function setSheetInteractionMode(mode) {
+            sheetInteractMode = mode;
+            const btnInteract = document.getElementById('btn-sheet-interact');
+            const btnDraw = document.getElementById('btn-sheet-draw');
+
+            if (mode === 'interact') {
+                btnInteract.className = 'min-h-[34px] px-3 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition';
+                btnDraw.className = 'min-h-[34px] px-3 py-1 rounded-lg text-slate-400 hover:text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition';
+                sheetCanvas.classList.add('canvas-passthrough');
+            } else {
+                btnDraw.className = 'min-h-[34px] px-3 py-1 rounded-lg bg-sky-500 text-slate-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition';
+                btnInteract.className = 'min-h-[34px] px-3 py-1 rounded-lg text-slate-400 hover:text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition';
+                sheetCanvas.classList.remove('canvas-passthrough');
+                showToast('โหมดเขียน Apple Pencil: วาดเขียนทับได้ทั้งหน้ากระดาษ');
+            }
+        }
+
+        function selectSheetPen(color, width) {
+            sheetIsEraser = false;
+            sheetPenColor = color;
+            sheetPenWidth = width;
+            setSheetInteractionMode('draw');
+
+            document.querySelectorAll('.sheet-pen-btn').forEach(b => {
+                b.classList.remove('border-amber-400', 'ring-2', 'ring-amber-400/40');
+                b.classList.add('border-white/20');
+            });
+            const key = width === 14 ? 'highlight' : color === '#dc2626' ? 'red' : color === '#2563eb' ? 'blue' : 'black';
+            const active = document.querySelector(`.sheet-pen-btn[data-pen="${key}"]`);
+            if (active) {
+                active.classList.remove('border-white/20');
+                active.classList.add('border-amber-400', 'ring-2', 'ring-amber-400/40');
+            }
+            document.getElementById('btn-sheet-eraser').classList.remove('bg-amber-500', 'text-slate-950');
+        }
+
+        function activateSheetEraser() {
+            sheetIsEraser = true;
+            setSheetInteractionMode('draw');
+            document.getElementById('btn-sheet-eraser').classList.add('bg-amber-500', 'text-slate-950');
+        }
+
+        function undoSheetCanvas() {
+            if (!sheetUndoSnapshot) return;
+            sheetRedoSnapshot = sheetCanvas.toDataURL();
+            const snapshotToRestore = sheetUndoSnapshot;
+            sheetUndoSnapshot = null;
+            updateSheetUndoRedoButtons();
+
+            const img = new Image();
+            const rect = sheetCanvas.getBoundingClientRect();
+            img.onload = () => {
+                sheetCtx.clearRect(0, 0, rect.width, rect.height);
+                sheetCtx.drawImage(img, 0, 0, rect.width, rect.height);
+            };
+            img.src = snapshotToRestore;
+            showToast('ย้อนกลับ 1 ขั้นตอนเรียบร้อย');
+        }
+
+        function redoSheetCanvas() {
+            if (!sheetRedoSnapshot) return;
+            sheetUndoSnapshot = sheetCanvas.toDataURL();
+            const snapshotToRestore = sheetRedoSnapshot;
+            sheetRedoSnapshot = null;
+            updateSheetUndoRedoButtons();
+
+            const img = new Image();
+            const rect = sheetCanvas.getBoundingClientRect();
+            img.onload = () => {
+                sheetCtx.clearRect(0, 0, rect.width, rect.height);
+                sheetCtx.drawImage(img, 0, 0, rect.width, rect.height);
+            };
+            img.src = snapshotToRestore;
+            showToast('เดินหน้า 1 ขั้นตอนเรียบร้อย');
+        }
+
+        function clearSheetCanvas() {
+            const rect = sheetCanvas.getBoundingClientRect();
+            sheetUndoSnapshot = sheetCanvas.toDataURL();
+            sheetRedoSnapshot = null;
+            updateSheetUndoRedoButtons();
+            sheetCtx.clearRect(0, 0, rect.width, rect.height);
+            showToast('ล้างหมึกปากกาในหน้า A4 แล้ว (กดย้อนกลับได้ 1 ครั้ง)');
+        }
+
+        // Shot Box CRUD
+        function addShotBox() {
+            const id = Date.now();
+            const last = shotBoxes[shotBoxes.length - 1];
+            shotBoxes.push({
+                id,
+                scene: last ? last.scene : '1',
+                shot: last ? '' : '1',
+                take: '',
+                lens: '',
+                notes: '',
+                mediaUrl: '',
+                mediaType: ''
+            });
+            renderShotBoxes();
+            setTimeout(resizeSheetCanvas, 60);
+        }
+
+        function removeShotBox(id) {
+            shotBoxes = shotBoxes.filter(b => b.id !== id);
+            renderShotBoxes();
+            setTimeout(resizeSheetCanvas, 60);
+        }
+
+        function updateShotField(id, field, val) {
+            const box = shotBoxes.find(b => b.id === id);
+            if (box) box[field] = val;
+        }
+
+        function handleShotBoxMedia(event, id) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const mediaType = file.type.startsWith('video/') ? 'video' : 'image';
+            const url = registerBlobUrl(file);
+
+            const box = shotBoxes.find(b => b.id === id);
+            if (box) {
+                box.mediaUrl = url;
+                box.mediaType = mediaType;
+            }
+            renderShotBoxes();
+            setTimeout(resizeSheetCanvas, 60);
+            showToast(mediaType === 'video' ? 'แนบวิดีโอประจำ Shot เรียบร้อย' : 'แนบรูปภาพประจำ Shot เรียบร้อย');
+        }
+
+        function removeShotBoxMedia(id) {
+            const box = shotBoxes.find(b => b.id === id);
+            if (box) {
+                box.mediaUrl = '';
+                box.mediaType = '';
+            }
+            renderShotBoxes();
+            setTimeout(resizeSheetCanvas, 60);
+        }
+
+        function sendShotToCompare(id, targetSlot) {
+            const box = shotBoxes.find(b => b.id === id);
+            if (!box || !box.mediaUrl) return;
+            const tag = `SC ${box.scene || '-'} / SHOT ${box.shot || '-'}`;
+            setCompareMedia(targetSlot, box.mediaUrl, box.mediaType, tag, box.notes);
+            switchMainTab('compare');
+        }
+
+        function renderShotBoxes() {
+            const grid = document.getElementById('shot-boxes-grid');
+            const empty = document.getElementById('a4-empty-state');
+            const bottomBar = document.getElementById('a4-bottom-add-bar');
+            document.getElementById('shot-count-badge').textContent = shotBoxes.length;
+
+            if (shotBoxes.length === 0) {
+                empty.classList.remove('hidden');
+                bottomBar.classList.add('hidden');
+                grid.innerHTML = '';
+                return;
+            }
+
+            empty.classList.add('hidden');
+            bottomBar.classList.remove('hidden');
+
+            grid.innerHTML = shotBoxes.map((box, idx) => `
+                <div id="shot-card-${box.id}" class="border-2 border-slate-900 rounded-xl bg-white flex flex-col overflow-hidden shadow-sm transition-all">
+                    
+                    <!-- Top Header: Scene & Shot Quick Pickers -->
+                    <div class="bg-slate-900 text-white px-2.5 py-2 flex items-center justify-between gap-1.5">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <button onclick="openPickerModal(${box.id}, 'scene')" class="min-h-[34px] px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center gap-1 transition active:scale-95">
+                                <span>SCENE:</span>
+                                <span class="underline decoration-2">${box.scene || 'เลือก'}</span>
+                            </button>
+                            <button onclick="openPickerModal(${box.id}, 'shot')" class="min-h-[34px] px-2.5 py-1 rounded-lg bg-sky-400 hover:bg-sky-300 text-slate-950 font-bold text-xs flex items-center gap-1 transition active:scale-95">
+                                <span>SHOT:</span>
+                                <span class="underline decoration-2">${box.shot || 'เลือก'}</span>
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <span class="text-[11px] font-mono text-slate-400">#${idx + 1}</span>
+                            <button data-html2canvas-ignore="true" onclick="removeShotBox(${box.id})" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white flex items-center justify-center text-xs transition" title="ลบช่องนี้">
+                                ✕
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Sub-bar: Take & Lens -->
+                    <div class="grid grid-cols-2 border-b border-slate-300 bg-slate-50 text-xs">
+                        <div class="px-2.5 py-2 border-r border-slate-300 flex items-center gap-1">
+                            <span class="font-bold text-slate-600 shrink-0">TAKE:</span>
+                            <input type="text" value="${box.take}" oninput="updateShotField(${box.id}, 'take', this.value)" placeholder="1, 2..." class="w-full bg-transparent outline-none font-bold text-slate-900">
+                        </div>
+                        <div class="px-2.5 py-2 flex items-center gap-1">
+                            <span class="font-bold text-slate-600 shrink-0">LENS:</span>
+                            <input type="text" value="${box.lens}" oninput="updateShotField(${box.id}, 'lens', this.value)" placeholder="35mm / MCU" class="w-full bg-transparent outline-none font-bold text-slate-900">
+                        </div>
+                    </div>
+
+                    <!-- Media Attachment Area (Image or Video + Separate Capture/Select Buttons) -->
+                    <div class="border-b border-slate-200 bg-slate-100/80 p-2.5">
+                        ${box.mediaUrl ? `
+                            <div class="space-y-2">
+                                <div class="relative h-36 bg-black rounded-lg overflow-hidden border border-slate-300 flex items-center justify-center">
+                                    ${box.mediaType === 'video'
+                                        ? `<video id="shot-video-${box.id}" src="${box.mediaUrl}" controls playsinline class="w-full h-full object-contain"></video>
+                                           <span class="absolute top-1.5 left-1.5 bg-indigo-600 text-white text-[10px] font-bold px-2 py-0.5 rounded">VIDEO</span>`
+                                        : `<img src="${box.mediaUrl}" alt="Shot Ref" class="w-full h-full object-contain">`
+                                    }
+                                    <button data-html2canvas-ignore="true" onclick="removeShotBoxMedia(${box.id})" class="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-rose-600 text-white text-xs font-bold flex items-center justify-center shadow">
+                                        ✕
+                                    </button>
+                                </div>
+                                <div data-html2canvas-ignore="true" class="grid grid-cols-2 gap-1.5">
+                                    <button onclick="sendShotToCompare(${box.id}, 'prev')" class="min-h-[34px] py-1.5 px-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-[11px] transition active:scale-95">
+                                        ← เทียบ: ฉากก่อนหน้า
+                                    </button>
+                                    <button onclick="sendShotToCompare(${box.id}, 'curr')" class="min-h-[34px] py-1.5 px-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] transition active:scale-95">
+                                        เทียบ: ฉากปัจจุบัน →
+                                    </button>
+                                </div>
+                            </div>
+                        ` : `
+                            <div data-html2canvas-ignore="true" class="grid grid-cols-3 gap-1.5">
+                                <label class="cursor-pointer min-h-[38px] py-1.5 px-1 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-bold text-[11px] flex items-center justify-center gap-1 text-center transition active:scale-95">
+                                    <span>📷 ถ่ายภาพ</span>
+                                    <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleShotBoxMedia(event, ${box.id})">
+                                </label>
+                                <label class="cursor-pointer min-h-[38px] py-1.5 px-1 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-bold text-[11px] flex items-center justify-center gap-1 text-center transition active:scale-95">
+                                    <span>🎥 ถ่ายวิดีโอ</span>
+                                    <input type="file" accept="video/*" capture="environment" class="hidden" onchange="handleShotBoxMedia(event, ${box.id})">
+                                </label>
+                                <label class="cursor-pointer min-h-[38px] py-1.5 px-1 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-bold text-[11px] flex items-center justify-center gap-1 text-center transition active:scale-95">
+                                    <span>📁 เลือกไฟล์</span>
+                                    <input type="file" accept="image/*,video/*" class="hidden" onchange="handleShotBoxMedia(event, ${box.id})">
+                                </label>
+                            </div>
+                        `}
+                    </div>
+
+                    <!-- Continuity Details Textarea + Apple Pencil Sketch Area -->
+                    <div class="p-2.5 bg-white flex flex-col justify-between min-h-[120px]">
+                        <textarea oninput="updateShotField(${box.id}, 'notes', this.value)" 
+                                  placeholder="รายละเอียด Continuity (เสื้อผ้า, พร็อพ, แอคชั่น, ทิศทางสายตา)..." 
+                                  class="w-full h-16 text-xs text-slate-800 bg-transparent resize-none outline-none">${box.notes}</textarea>
+                        <div class="border-t border-dashed border-slate-200 pt-1 text-[10px] text-slate-400">
+                            พื้นที่เขียนโน้ต / วาดเฟรมด้วย Apple Pencil
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Quick Scene & Shot Picker Modal (1-50 / A-Z)
+        let pickerBoxId = null;
+        let pickerField = 'scene';
+
+        function openPickerModal(boxId, field) {
+            pickerBoxId = boxId;
+            pickerField = field;
+            document.getElementById('picker-custom-text').value = '';
+
+            const title = document.getElementById('picker-modal-title');
+            const sub = document.getElementById('picker-modal-subtitle');
+            const modeBar = document.getElementById('picker-shot-mode-bar');
+
+            if (field === 'scene') {
+                title.textContent = 'เลือกหมายเลข SCENE';
+                sub.textContent = 'แตะเลือกตัวเลข 1 - 50 หรือพิมพ์กำหนดเอง';
+                modeBar.classList.add('hidden');
+                renderPickerButtons('number');
+            } else {
+                title.textContent = 'เลือกหมายเลข SHOT';
+                sub.textContent = 'สลับเลือกแบบตัวเลข (1-50) หรือตัวอักษร (A-Z)';
+                modeBar.classList.remove('hidden');
+                renderPickerButtons('number');
+            }
+
+            document.getElementById('picker-modal').classList.remove('hidden');
+        }
+
+        function closePickerModal() {
+            document.getElementById('picker-modal').classList.add('hidden');
+        }
+
+        function renderPickerButtons(mode) {
+            const grid = document.getElementById('picker-buttons-grid');
+            const btnNum = document.getElementById('btn-mode-num');
+            const btnAlpha = document.getElementById('btn-mode-alpha');
+
+            if (mode === 'number') {
+                btnNum.className = 'min-h-[40px] py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-sm transition';
+                btnAlpha.className = 'min-h-[40px] py-2 rounded-xl text-slate-300 hover:text-white font-bold text-sm transition';
+                let html = '';
+                for (let i = 1; i <= 50; i++) {
+                    html += `<button onclick="applyPickerVal('${i}')" class="h-12 rounded-xl bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-white font-bold text-base border border-slate-700 transition active:scale-90">${i}</button>`;
+                }
+                grid.innerHTML = html;
+            } else {
+                btnAlpha.className = 'min-h-[40px] py-2 rounded-xl bg-sky-400 text-slate-950 font-bold text-sm transition';
+                btnNum.className = 'min-h-[40px] py-2 rounded-xl text-slate-300 hover:text-white font-bold text-sm transition';
+                const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+                grid.innerHTML = chars.map(c => `<button onclick="applyPickerVal('${c}')" class="h-12 rounded-xl bg-slate-800 hover:bg-sky-400 hover:text-slate-950 text-white font-bold text-base border border-slate-700 transition active:scale-90">${c}</button>`).join('');
+            }
+        }
+
+        function applyPickerVal(val) {
+            if (pickerBoxId !== null) {
+                updateShotField(pickerBoxId, pickerField, val);
+                renderShotBoxes();
+            }
+            closePickerModal();
+        }
+
+        function submitCustomPicker() {
+            const val = document.getElementById('picker-custom-text').value.trim();
+            if (val) applyPickerVal(val);
+        }
+
+        // Quick Scene Search Modal
+        function openSceneSearchModal() {
+            document.getElementById('scene-search-query').value = '';
+            renderSceneSearchList();
+            document.getElementById('scene-search-modal').classList.remove('hidden');
+        }
+
+        function closeSceneSearchModal() {
+            document.getElementById('scene-search-modal').classList.add('hidden');
+        }
+
+        function renderSceneSearchList() {
+            const q = document.getElementById('scene-search-query').value.trim().toLowerCase();
+            const groupedEl = document.getElementById('search-grouped-scenes');
+            const filteredEl = document.getElementById('search-filtered-shots');
+
+            if (shotBoxes.length === 0) {
+                groupedEl.innerHTML = `<p class="text-xs text-slate-500 bg-setdark-950 p-3 rounded-xl border border-slate-800">ยังไม่มีช่อง Shot ในหน้ากระดาษ A4</p>`;
+                filteredEl.innerHTML = '';
+                return;
+            }
+
+            // Group by Scene
+            const groups = {};
+            shotBoxes.forEach(b => {
+                const sc = b.scene || 'ไม่ระบุ';
+                if (!groups[sc]) groups[sc] = [];
+                groups[sc].push(b);
+            });
+
+            const keys = Object.keys(groups).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+            groupedEl.innerHTML = keys.map(sc => `
+                <div class="bg-setdark-950 border border-slate-800 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
+                    <span class="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs">SCENE ${sc}</span>
+                    <div class="flex flex-wrap gap-1.5">
+                        ${groups[sc].map(item => `
+                            <button onclick="scrollToShotCard(${item.id})" class="min-h-[34px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-sky-400 hover:text-slate-950 text-sky-300 border border-slate-700 text-xs font-bold transition">
+                                Shot ${item.shot || '-'} ${item.mediaType === 'video' ? '🎥' : item.mediaType === 'image' ? '📷' : ''}
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+
+            // Filtered Cards
+            const matched = shotBoxes.filter(b => {
+                if (!q) return true;
+                return String(b.scene).toLowerCase().includes(q) ||
+                       String(b.shot).toLowerCase().includes(q) ||
+                       String(b.lens).toLowerCase().includes(q) ||
+                       String(b.notes).toLowerCase().includes(q);
+            });
+
+            if (matched.length === 0) {
+                filteredEl.innerHTML = `<p class="col-span-full text-xs text-slate-500 text-center py-4">ไม่พบช่องที่ตรงกับคำค้นหา</p>`;
+            } else {
+                filteredEl.innerHTML = matched.map(b => `
+                    <button onclick="scrollToShotCard(${b.id})" class="text-left bg-setdark-950 hover:bg-slate-800 border border-slate-800 hover:border-amber-500 rounded-xl p-3 transition">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold text-amber-400">SC ${b.scene || '-'}</span>
+                            <span class="text-slate-600">/</span>
+                            <span class="text-xs font-bold text-sky-400">SHOT ${b.shot || '-'}</span>
+                            ${b.lens ? `<span class="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded">${b.lens}</span>` : ''}
+                        </div>
+                        <p class="text-xs text-slate-400 truncate mt-1">${b.notes || 'ไม่มีข้อความโน้ต'}</p>
+                    </button>
+                `).join('');
+            }
+        }
+
+        function scrollToShotCard(id) {
+            closeSceneSearchModal();
+            const card = document.getElementById(`shot-card-${id}`);
+            if (card) {
+                card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                card.classList.add('ring-4', 'ring-amber-400');
+                setTimeout(() => card.classList.remove('ring-4', 'ring-amber-400'), 2000);
+            }
+        }
+
+        // Export A4 to PDF using jsPDF + html2canvas
+        async function exportA4WithJsPDF() {
+            const btn = document.getElementById('btn-export-pdf');
+            const origHTML = btn.innerHTML;
+            btn.innerHTML = '<span>กำลังสร้าง PDF...</span>';
+            btn.disabled = true;
+
+            const tempVideoSnapshots = [];
+
+            try {
+                // Convert active <video> elements inside A4 into static frame snapshots with [VIDEO] stamp
+                shotBoxes.forEach(box => {
+                    if (box.mediaType === 'video') {
+                        const vidEl = document.getElementById(`shot-video-${box.id}`);
+                        if (vidEl && vidEl.videoWidth > 0) {
+                            const snapCanvas = document.createElement('canvas');
+                            snapCanvas.width = vidEl.videoWidth;
+                            snapCanvas.height = vidEl.videoHeight;
+                            const sCtx = snapCanvas.getContext('2d');
+                            sCtx.drawImage(vidEl, 0, 0, snapCanvas.width, snapCanvas.height);
+
+                            sCtx.fillStyle = 'rgba(79, 70, 229, 0.9)';
+                            sCtx.fillRect(16, 16, 130, 40);
+                            sCtx.fillStyle = '#ffffff';
+                            sCtx.font = 'bold 22px sans-serif';
+                            sCtx.fillText('[VIDEO]', 30, 44);
+
+                            const imgReplacement = document.createElement('img');
+                            imgReplacement.src = snapCanvas.toDataURL('image/jpeg', 0.92);
+                            imgReplacement.className = 'w-full h-full object-contain';
+
+                            vidEl.style.display = 'none';
+                            vidEl.parentNode.insertBefore(imgReplacement, vidEl);
+                            tempVideoSnapshots.push({ vidEl, imgReplacement });
+                        }
+                    }
+                });
+
+                const element = document.getElementById('a4-document');
+                const canvas = await html2canvas(element, {
+                    scale: 2,
+                    useCORS: true,
+                    backgroundColor: '#ffffff'
+                });
+
+                const imgData = canvas.toDataURL('image/jpeg', 0.95);
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF({
+                    orientation: 'portrait',
+                    unit: 'mm',
+                    format: 'a4'
+                });
+
+                const pdfWidth = pdf.internal.pageSize.getWidth();
+                const pdfHeight = pdf.internal.pageSize.getHeight();
+                const imgProps = pdf.getImageProperties(imgData);
+                const totalImgHeight = (imgProps.height * pdfWidth) / imgProps.width;
+
+                let heightLeft = totalImgHeight;
+                let position = 0;
+
+                pdf.addImage(imgData, 'JPEG', 0, position, pdfWidth, totalImgHeight);
+                heightLeft -= pdfHeight;
+
+                while (heightLeft > 0) {
+                    position = heightLeft - totalImgHeight;
+                    pdf.addPage();
+                    pdf.addImage(imgData, 'JPEG', 0, position, pdfWidth, totalImgHeight);
+                    heightLeft -= pdfHeight;
+                }
+
+                const projectName = document.getElementById('sheet-project-name').value.trim() || 'Continuity_Report';
+                const dateStr = document.getElementById('sheet-calendar-date').value || new Date().toISOString().slice(0, 10);
+                pdf.save(`${projectName.replace(/\s+/g, '_')}_${dateStr}.pdf`);
+
+                showToast('ส่งออกไฟล์ PDF เรียบร้อย! พร้อมแชร์เข้ากลุ่มกองถ่าย');
+            } catch (err) {
+                console.error(err);
+                showToast('เกิดข้อผิดพลาดในการสร้าง PDF กรุณาลองใหม่อีกครั้ง');
+            } finally {
+                tempVideoSnapshots.forEach(({ vidEl, imgReplacement }) => {
+                    imgReplacement.remove();
+                    vidEl.style.display = '';
+                });
+                btn.innerHTML = origHTML;
+                btn.disabled = false;
+            }
+        }
+
+
+        // -------------------------------------------------------------------
+        // 4. TAB 3: SCRIPT READER (PDF.js + 1-STEP UNDO/REDO + ANNOTATION)
+        // -------------------------------------------------------------------
+        let scriptFiles = []; // Starts empty (No forced default file)
+        let activeScriptFileId = null;
+
+        let scriptMode = 'read'; // 'read' or 'draw'
+        let scriptPenColor = '#dc2626';
+        let scriptPenWidth = 2.5;
+        let scriptIsEraser = false;
+
+        let scriptUndoAction = null; // 1-step Undo state
+        let scriptRedoAction = null; // 1-step Redo state
+
+        function updateScriptUndoRedoButtons() {
+            const undoBtn = document.getElementById('btn-script-undo');
+            const redoBtn = document.getElementById('btn-script-redo');
+            if (undoBtn) undoBtn.disabled = !scriptUndoAction;
+            if (redoBtn) redoBtn.disabled = !scriptRedoAction;
+        }
+
+        function handleScriptFilesUpload(event) {
+            const files = Array.from(event.target.files);
+            if (!files.length) return;
+
+            files.forEach((file, idx) => {
+                const id = `script-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`;
+                const fileNameLower = file.name.toLowerCase();
+                let fileType = 'text';
+                if (file.type === 'application/pdf' || fileNameLower.endsWith('.pdf')) {
+                    fileType = 'pdf';
+                } else if (file.type.startsWith('image/')) {
+                    fileType = 'image';
+                } else if (file.type.startsWith('video/')) {
+                    fileType = 'video';
+                }
+
+                const uploadedAt = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+
+                if (fileType === 'pdf') {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        scriptFiles.push({
+                            id,
+                            name: file.name,
+                            type: 'pdf',
+                            arrayBuffer: e.target.result,
+                            uploadedAt,
+                            pageAnnotations: {}
+                        });
+                        renderScriptFileCards();
+                    };
+                    reader.readAsArrayBuffer(file);
+                } else if (fileType === 'image' || fileType === 'video') {
+                    const blobUrl = registerBlobUrl(file);
+                    scriptFiles.push({
+                        id,
+                        name: file.name,
+                        type: fileType,
+                        content: blobUrl,
+                        uploadedAt,
+                        pageAnnotations: {}
+                    });
+                    renderScriptFileCards();
+                } else {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        scriptFiles.push({
+                            id,
+                            name: file.name,
+                            type: 'text',
+                            content: e.target.result,
+                            uploadedAt,
+                            pageAnnotations: {}
+                        });
+                        renderScriptFileCards();
+                    };
+                    reader.readAsText(file);
+                }
+            });
+
+            showToast(`เพิ่มไฟล์บทเรียบร้อย (${files.length} ไฟล์)`);
+            event.target.value = '';
+        }
+
+        function deleteScriptFile(event, id) {
+            event.stopPropagation();
+            scriptFiles = scriptFiles.filter(f => f.id !== id);
+            renderScriptFileCards();
+            showToast('ลบไฟล์บทออกจากรายการแล้ว');
+        }
+
+        function renderScriptFileCards() {
+            const emptyState = document.getElementById('script-empty-state');
+            const grid = document.getElementById('script-cards-grid');
+
+            if (scriptFiles.length === 0) {
+                emptyState.classList.remove('hidden');
+                grid.classList.add('hidden');
+                grid.innerHTML = '';
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            grid.classList.remove('hidden');
+
+            grid.innerHTML = scriptFiles.map(file => {
+                const badgeColor = file.type === 'pdf' ? 'bg-rose-500/20 text-rose-300 border-rose-500/30'
+                                 : file.type === 'image' ? 'bg-sky-500/20 text-sky-300 border-sky-500/30'
+                                 : file.type === 'video' ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30'
+                                 : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30';
+
+                const typeLabel = file.type === 'pdf' ? 'PDF SCRIPT'
+                                : file.type === 'image' ? 'IMAGE PAGE'
+                                : file.type === 'video' ? 'VIDEO REF'
+                                : 'TEXT SCRIPT';
+
+                const iconName = file.type === 'pdf' ? 'file-text'
+                               : file.type === 'image' ? 'image'
+                               : file.type === 'video' ? 'video'
+                               : 'file-code-2';
+
+                const hasNotes = Object.keys(file.pageAnnotations || {}).length > 0;
+
+                return `
+                    <div onclick="openScriptReader('${file.id}')" 
+                         class="cursor-pointer bg-setdark-900 hover:bg-setdark-850 border border-slate-800 hover:border-amber-500 rounded-2xl p-4 flex flex-col justify-between gap-4 shadow-lg transition group active:scale-[0.99]">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-12 h-12 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center text-amber-400 shrink-0 group-hover:scale-105 transition">
+                                    <i data-lucide="${iconName}" class="w-6 h-6"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <h4 class="font-bold text-white text-sm sm:text-base truncate group-hover:text-amber-400 transition">${file.name}</h4>
+                                    <div class="flex items-center gap-2 mt-1 flex-wrap">
+                                        <span class="text-[10px] font-bold px-2 py-0.5 rounded border ${badgeColor}">${typeLabel}</span>
+                                        <span class="text-[11px] text-slate-500">เพิ่มเมื่อ ${file.uploadedAt}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button onclick="deleteScriptFile(event, '${file.id}')" class="w-8 h-8 rounded-lg bg-slate-950 hover:bg-rose-600 text-slate-400 hover:text-white flex items-center justify-center shrink-0 transition" title="ลบไฟล์">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
+                            <span class="text-slate-400">
+                                ${hasNotes ? '✏️ มีโน้ตที่เขียนไว้แล้ว' : 'แตะเพื่อเปิดอ่านและเขียนโน้ต'}
+                            </span>
+                            <span class="text-amber-400 font-bold flex items-center gap-1">
+                                <span>เปิดไฟล์</span>
+                                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                            </span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        async function openScriptReader(fileId) {
+            const file = scriptFiles.find(f => f.id === fileId);
+            if (!file) return;
+
+            activeScriptFileId = fileId;
+            scriptUndoAction = null;
+            scriptRedoAction = null;
+            updateScriptUndoRedoButtons();
+
+            document.getElementById('script-list-view').classList.add('hidden');
+            document.getElementById('script-reader-view').classList.remove('hidden');
+
+            document.getElementById('reader-file-title').textContent = file.name;
+            const stack = document.getElementById('script-pages-stack');
+            const loader = document.getElementById('pdf-rendering-loader');
+            const meta = document.getElementById('reader-file-meta');
+
+            stack.innerHTML = '';
+            setScriptMode('read');
+
+            if (file.type === 'pdf') {
+                loader.classList.remove('hidden');
+                meta.textContent = 'กำลังเรนเดอร์หน้า PDF...';
+
+                try {
+                    const bufferCopy = file.arrayBuffer.slice(0);
+                    const pdfDoc = await pdfjsLib.getDocument({ data: bufferCopy }).promise;
+                    const numPages = pdfDoc.numPages;
+                    meta.textContent = `เอกสาร PDF • ทั้งหมด ${numPages} หน้า`;
+
+                    for (let pageNum = 1; pageNum <= numPages; pageNum++) {
+                        document.getElementById('pdf-rendering-status').textContent = `กำลังโหลดหน้า ${pageNum} จาก ${numPages}...`;
+
+                        const page = await pdfDoc.getPage(pageNum);
+                        const viewport = page.getViewport({ scale: 1.8 });
+
+                        const pageWrapper = document.createElement('div');
+                        pageWrapper.className = 'relative bg-white shadow-2xl rounded-sm overflow-hidden w-full';
+                        pageWrapper.style.maxWidth = `${viewport.width}px`;
+
+                        const badge = document.createElement('div');
+                        badge.className = 'bg-slate-900 text-slate-300 text-[11px] font-bold px-3 py-1 flex justify-between items-center';
+                        badge.innerHTML = `<span>หน้า ${pageNum} / ${numPages}</span><span class="text-amber-400">รองรับ Apple Pencil</span>`;
+                        pageWrapper.appendChild(badge);
+
+                        const innerStage = document.createElement('div');
+                        innerStage.className = 'relative w-full';
+
+                        const pdfCanvas = document.createElement('canvas');
+                        pdfCanvas.width = viewport.width;
+                        pdfCanvas.height = viewport.height;
+                        pdfCanvas.className = 'w-full h-auto block';
+
+                        const renderCtx = pdfCanvas.getContext('2d');
+                        await page.render({ canvasContext: renderCtx, viewport: viewport }).promise;
+
+                        innerStage.appendChild(pdfCanvas);
+
+                        const inkCanvas = createScriptPageInkCanvas(file, pageNum, viewport.width, viewport.height);
+                        innerStage.appendChild(inkCanvas);
+
+                        pageWrapper.appendChild(innerStage);
+                        stack.appendChild(pageWrapper);
+                    }
+                } catch (err) {
+                    console.error('PDF.js render error:', err);
+                    stack.innerHTML = `
+                        <div class="bg-rose-950/50 border border-rose-500/40 text-rose-200 p-6 rounded-2xl text-center">
+                            <p class="font-bold">ไม่สามารถเปิดไฟล์ PDF นี้ได้</p>
+                            <p class="text-xs mt-1 text-rose-300">กรุณาตรวจสอบว่าไฟล์ไม่เสียหายหรือไม่ได้เข้ารหัสผ่าน</p>
+                        </div>
+                    `;
+                } finally {
+                    loader.classList.add('hidden');
+                }
+            } else if (file.type === 'image') {
+                meta.textContent = 'ไฟล์รูปภาพหน้าบท';
+                const img = new Image();
+                img.onload = () => {
+                    const pageWrapper = document.createElement('div');
+                    pageWrapper.className = 'relative bg-white shadow-2xl rounded-sm overflow-hidden w-full max-w-3xl';
+
+                    const innerStage = document.createElement('div');
+                    innerStage.className = 'relative w-full';
+
+                    img.className = 'w-full h-auto block';
+                    innerStage.appendChild(img);
+
+                    const inkCanvas = createScriptPageInkCanvas(file, 1, img.naturalWidth || 1000, img.naturalHeight || 1400);
+                    innerStage.appendChild(inkCanvas);
+
+                    pageWrapper.appendChild(innerStage);
+                    stack.appendChild(pageWrapper);
+                };
+                img.src = file.content;
+            } else if (file.type === 'video') {
+                meta.textContent = 'ไฟล์วิดีโออ้างอิงบท';
+                const pageWrapper = document.createElement('div');
+                pageWrapper.className = 'relative bg-black shadow-2xl rounded-2xl overflow-hidden w-full max-w-3xl border border-slate-800';
+
+                const innerStage = document.createElement('div');
+                innerStage.className = 'relative w-full';
+
+                const vid = document.createElement('video');
+                vid.src = file.content;
+                vid.controls = true;
+                vid.playsInline = true;
+                vid.className = 'w-full max-h-[70dvh] object-contain block';
+                innerStage.appendChild(vid);
+
+                const inkCanvas = createScriptPageInkCanvas(file, 1, 1280, 720);
+                innerStage.appendChild(inkCanvas);
+
+                pageWrapper.appendChild(innerStage);
+                stack.appendChild(pageWrapper);
+            } else {
+                meta.textContent = 'ไฟล์บทภาพยนตร์ (.TXT)';
+                const pageWrapper = document.createElement('div');
+                pageWrapper.className = 'relative bg-[#FAF9F6] text-slate-900 shadow-2xl rounded-sm overflow-hidden w-full max-w-3xl';
+
+                const innerStage = document.createElement('div');
+                innerStage.className = 'relative w-full p-6 sm:p-12 min-h-[850px]';
+
+                const pre = document.createElement('pre');
+                pre.className = 'whitespace-pre-wrap text-base sm:text-lg leading-relaxed font-sans';
+                pre.textContent = file.content;
+                innerStage.appendChild(pre);
+
+                pageWrapper.appendChild(innerStage);
+                stack.appendChild(pageWrapper);
+
+                setTimeout(() => {
+                    const rect = innerStage.getBoundingClientRect();
+                    const inkCanvas = createScriptPageInkCanvas(file, 1, Math.max(rect.width * 2, 800), Math.max(rect.height * 2, 1100));
+                    innerStage.appendChild(inkCanvas);
+                }, 50);
+            }
+        }
+
+        function createScriptPageInkCanvas(fileObj, pageNum, width, height) {
+            const inkCanvas = document.createElement('canvas');
+            inkCanvas.width = width;
+            inkCanvas.height = height;
+            inkCanvas.dataset.pageNum = pageNum;
+            inkCanvas.className = 'script-ink-canvas pencil-canvas absolute inset-0 w-full h-full z-20 ' + (scriptMode === 'read' ? 'canvas-passthrough' : '');
+
+            const ctx = inkCanvas.getContext('2d');
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            if (fileObj.pageAnnotations && fileObj.pageAnnotations[pageNum]) {
+                const savedImg = new Image();
+                savedImg.onload = () => ctx.drawImage(savedImg, 0, 0, width, height);
+                savedImg.src = fileObj.pageAnnotations[pageNum];
+            }
+
+            let drawing = false;
+
+            inkCanvas.addEventListener('pointerdown', (e) => {
+                if (scriptMode !== 'draw') return;
+                scriptUndoAction = {
+                    type: 'single',
+                    pageNum: pageNum,
+                    dataUrl: inkCanvas.toDataURL()
+                };
+                scriptRedoAction = null;
+                updateScriptUndoRedoButtons();
+
+                drawing = true;
+                const rect = inkCanvas.getBoundingClientRect();
+                const scaleX = inkCanvas.width / rect.width;
+                const scaleY = inkCanvas.height / rect.height;
+
+                ctx.beginPath();
+                ctx.moveTo((e.clientX - rect.left) * scaleX, (e.clientY - rect.top) * scaleY);
+            });
+
+            inkCanvas.addEventListener('pointermove', (e) => {
+                if (!drawing || scriptMode !== 'draw') return;
+                const rect = inkCanvas.getBoundingClientRect();
+                const scaleX = inkCanvas.width / rect.width;
+                const scaleY = inkCanvas.height / rect.height;
+
+                const x = (e.clientX - rect.left) * scaleX;
+                const y = (e.clientY - rect.top) * scaleY;
+
+                if (scriptIsEraser) {
+                    ctx.globalCompositeOperation = 'destination-out';
+                    ctx.lineWidth = 24 * scaleX;
+                } else {
+                    ctx.globalCompositeOperation = 'source-over';
+                    ctx.strokeStyle = scriptPenColor;
+                    const pressure = (e.pointerType === 'pen' && e.pressure > 0) ? (0.6 + e.pressure * 0.9) : 1;
+                    ctx.lineWidth = scriptPenWidth * scaleX * pressure;
+                }
+                ctx.lineTo(x, y);
+                ctx.stroke();
+            });
+
+            const finishStroke = () => {
+                if (!drawing) return;
+                drawing = false;
+                ctx.closePath();
+                ctx.globalCompositeOperation = 'source-over';
+                if (!fileObj.pageAnnotations) fileObj.pageAnnotations = {};
+                fileObj.pageAnnotations[pageNum] = inkCanvas.toDataURL();
+            };
+
+            inkCanvas.addEventListener('pointerup', finishStroke);
+            inkCanvas.addEventListener('pointercancel', finishStroke);
+
+            return inkCanvas;
+        }
+
+        function backToScriptList() {
+            activeScriptFileId = null;
+            scriptUndoAction = null;
+            scriptRedoAction = null;
+            updateScriptUndoRedoButtons();
+            document.getElementById('script-reader-view').classList.add('hidden');
+            document.getElementById('script-list-view').classList.remove('hidden');
+            renderScriptFileCards();
+        }
+
+        function setScriptMode(mode) {
+            scriptMode = mode;
+            const btnRead = document.getElementById('btn-script-read-mode');
+            const btnDraw = document.getElementById('btn-script-draw-mode');
+            const allInkCanvases = document.querySelectorAll('.script-ink-canvas');
+
+            if (mode === 'read') {
+                btnRead.className = 'min-h-[34px] px-3 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition';
+                btnDraw.className = 'min-h-[34px] px-3 py-1 rounded-lg text-slate-400 hover:text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition';
+                allInkCanvases.forEach(c => c.classList.add('canvas-passthrough'));
+            } else {
+                btnDraw.className = 'min-h-[34px] px-3 py-1 rounded-lg bg-sky-500 text-slate-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition';
+                btnRead.className = 'min-h-[34px] px-3 py-1 rounded-lg text-slate-400 hover:text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition';
+                allInkCanvases.forEach(c => c.classList.remove('canvas-passthrough'));
+                showToast('โหมดเขียนบนบท: ใช้ Apple Pencil ขีดเขียนทับบนบทได้ทุกหน้า');
+            }
+        }
+
+        function selectScriptPen(color, width) {
+            scriptIsEraser = false;
+            scriptPenColor = color;
+            scriptPenWidth = width;
+            setScriptMode('draw');
+
+            document.querySelectorAll('.script-pen-btn').forEach(b => {
+                b.classList.remove('border-amber-400', 'ring-2', 'ring-amber-400/40');
+                b.classList.add('border-white/20');
+            });
+            const key = width === 14 ? 'highlight' : color === '#dc2626' ? 'red' : color === '#2563eb' ? 'blue' : 'black';
+            const active = document.querySelector(`.script-pen-btn[data-spen="${key}"]`);
+            if (active) {
+                active.classList.remove('border-white/20');
+                active.classList.add('border-amber-400', 'ring-2', 'ring-amber-400/40');
+            }
+            document.getElementById('btn-script-eraser').classList.remove('bg-amber-500', 'text-slate-950');
+        }
+
+        function activateScriptEraser() {
+            scriptIsEraser = true;
+            setScriptMode('draw');
+            document.getElementById('btn-script-eraser').classList.add('bg-amber-500', 'text-slate-950');
+        }
+
+        function applyScriptSnapshotAction(action, isUndo) {
+            const file = scriptFiles.find(f => f.id === activeScriptFileId);
+
+            if (action.type === 'single') {
+                const targetCanvas = document.querySelector(`.script-ink-canvas[data-page-num="${action.pageNum}"]`);
+                if (targetCanvas) {
+                    const currentData = targetCanvas.toDataURL();
+                    if (isUndo) {
+                        scriptRedoAction = { type: 'single', pageNum: action.pageNum, dataUrl: currentData };
+                    } else {
+                        scriptUndoAction = { type: 'single', pageNum: action.pageNum, dataUrl: currentData };
+                    }
+
+                    const ctx = targetCanvas.getContext('2d');
+                    const img = new Image();
+                    img.onload = () => {
+                        ctx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
+                        ctx.drawImage(img, 0, 0, targetCanvas.width, targetCanvas.height);
+                        if (file) {
+                            if (!file.pageAnnotations) file.pageAnnotations = {};
+                            file.pageAnnotations[action.pageNum] = targetCanvas.toDataURL();
+                        }
+                    };
+                    img.src = action.dataUrl;
+                }
+            } else if (action.type === 'clearAll') {
+                const currentSnapshots = {};
+                document.querySelectorAll('.script-ink-canvas').forEach(c => {
+                    currentSnapshots[c.dataset.pageNum] = c.toDataURL();
+                });
+
+                if (isUndo) {
+                    scriptRedoAction = { type: 'clearAll', snapshots: currentSnapshots };
+                } else {
+                    scriptUndoAction = { type: 'clearAll', snapshots: currentSnapshots };
+                }
+
+                if (file) file.pageAnnotations = { ...action.snapshots };
+                document.querySelectorAll('.script-ink-canvas').forEach(c => {
+                    const pNum = c.dataset.pageNum;
+                    const ctx = c.getContext('2d');
+                    ctx.clearRect(0, 0, c.width, c.height);
+                    if (action.snapshots[pNum]) {
+                        const img = new Image();
+                        img.onload = () => ctx.drawImage(img, 0, 0, c.width, c.height);
+                        img.src = action.snapshots[pNum];
+                    }
+                });
+            }
+        }
+
+        function undoScriptPageInk() {
+            if (!scriptUndoAction) return;
+            const action = scriptUndoAction;
+            scriptUndoAction = null;
+            applyScriptSnapshotAction(action, true);
+            updateScriptUndoRedoButtons();
+            showToast('ย้อนกลับ 1 ขั้นตอนเรียบร้อย');
+        }
+
+        function redoScriptPageInk() {
+            if (!scriptRedoAction) return;
+            const action = scriptRedoAction;
+            scriptRedoAction = null;
+            applyScriptSnapshotAction(action, false);
+            updateScriptUndoRedoButtons();
+            showToast('เดินหน้า 1 ขั้นตอนเรียบร้อย');
+        }
+
+        function clearAllScriptPagesInk() {
+            const file = scriptFiles.find(f => f.id === activeScriptFileId);
+            const snapshots = {};
+            document.querySelectorAll('.script-ink-canvas').forEach(c => {
+                snapshots[c.dataset.pageNum] = c.toDataURL();
+                const ctx = c.getContext('2d');
+                ctx.clearRect(0, 0, c.width, c.height);
+            });
+
+            scriptUndoAction = {
+                type: 'clearAll',
+                snapshots: snapshots
+            };
+            scriptRedoAction = null;
+            updateScriptUndoRedoButtons();
+
+            if (file) {
+                file.pageAnnotations = {};
+            }
+            showToast('ล้างหมึกที่เขียนบนบทไฟล์นี้ทั้งหมดแล้ว (กดย้อนกลับได้ 1 ครั้ง)');
+        }
+    </script>
+</body>
+</html>
